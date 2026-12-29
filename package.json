@@ -6,5 +6,6 @@
   "private": true,
   "license": "UNLICENSED",
   "engines": { "node": ">=18" },
-  "scripts": { "start": "node server/index.js", "test": "node --test test/api.test.js" }
+  "scripts": { "build": "node -e \"console.log('no build step')\"",
+    "start": "node server/index.js", "test": "node --test test/api.test.js" }
 }
