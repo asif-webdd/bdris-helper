@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="bn"><head><meta charset="utf-8"><title>BDRIS Helper — ক্যামেরা</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+body{margin:0;font:14px system-ui,"Noto Sans Bengali",sans-serif;background:#111;color:#fff;display:flex;flex-direction:column;height:100vh}
+#stage{flex:1;position:relative;display:flex;align-items:center;justify-content:center;min-height:0}
+video,img{max-width:100%;max-height:100%;object-fit:contain}
+#msg{padding:8px 12px;text-align:center;color:#fcd34d;min-height:20px}
+.bar{display:flex;gap:10px;padding:10px;justify-content:center;background:#1f2937}
+button{font:inherit;font-weight:700;padding:12px 22px;border-radius:8px;border:0;cursor:pointer;background:#15803d;color:#fff}
+button.sec{background:#374151}button[hidden]{display:none}
+</style></head><body>
+<div id="msg">ক্যামেরা চালু হচ্ছে… ব্রাউজার অনুমতি চাইলে "Allow" দিন</div>
+<div id="stage"><video id="v" autoplay playsinline muted></video><img id="shot" hidden alt="ছবি"></div>
+<div class="bar">
+  <button id="snap">📸 ছবি তুলুন</button>
+  <button id="retake" class="sec" hidden>↻ আবার তুলুন</button>
+  <button id="use" hidden>✔ এটি পড়ুন</button>
+  <button id="retry" hidden>↻ আবার চেষ্টা</button>
+  <button id="close" class="sec">বন্ধ</button>
+</div>
+<script src="camera.js"></script>
+</body></html>

@@ -1,0 +1,10 @@
+{
+  "name": "bdris-helper",
+  "version": "1.1.0",
+  "description": "BDRIS Helper — ওয়েবসাইট (ইউজার রেজিস্ট্রেশন/রিচার্জ), /admin প্যানেল ও Chrome এক্সটেনশন সার্ভার",
+  "main": "server/index.js",
+  "private": true,
+  "license": "UNLICENSED",
+  "engines": { "node": ">=18" },
+  "scripts": { "start": "node server/index.js", "test": "node --test test/api.test.js" }
+}
