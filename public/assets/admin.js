@@ -38,7 +38,7 @@ async function dashboard(el){
   const d=await api('/api/admin/dashboard'),mx=Math.max(1,...d.days.map(x=>x.amount));
   const st=(l,v,s)=>h('div',{class:'card'},h('div',{class:'muted small'},l),h('div',{class:'stat'},v),s?h('div',{class:'muted small'},s):'');
   el.replaceChildren(h('div',{class:'grid g4'},st('মোট ইউজার',bn(d.users),'সক্রিয়: '+bn(d.active)),st('অপেক্ষমাণ অর্ডার',bn(d.pending)),st('মোট আয়',money(d.revenue),'৭ দিন: '+money(d.revenue7)+' | ৩০ দিন: '+money(d.revenue30)),st('৩০ দিনে সাবমিট',bn(d.submits30),'ইউজারদের মোট ব্যালেন্স: '+money(d.balances))),
-    h('div',{class:'card',style:'margin-top:14px'},h('h3',{style:'font-size:16px;margin-bottom:10px'},'গত ১৪ দিনের আয়'),h('div',{class:'bars'},d.days.map(x=>h('i',{title:date(x.t)+': '+money(x.amount),style:'height:'+Math.max(2,x.amount/mx*100)+'%'}))),h('div',{class:'muted small',style:'margin-top:8px'},d.outboxQueued?'⚠ '+bn(d.outboxQueued)+'টি বার্তা পাঠানোর অপেক্ষায় (বার্তা ট্যাব)':'')));
+    h('div',{class:'card',style:'margin-top:14px'},h('h3',{style:'font-size:16px;margin-bottom:10px'},'গত ১৪ দিনের আয়'),h('div',{class:'bars'},d.days.map(x=>h('i',{title:date(x.t)+': '+money(x.amount),style:'height:'+Math.max(2,x.amount/mx*100)+'%'}))),(META.storage==='mysql'?h('div',{class:'muted small'},'স্টোরেজ: MySQL ✔'):h('div',{class:'err',style:'margin:8px 0 0'},'⚠ স্টোরেজ: ফাইল — রিডিপ্লয়ে ডেটা মুছে যেতে পারে। MySQL সংযোগ করুন (MYSQL_URL)।')),h('div',{class:'muted small',style:'margin-top:8px'},d.outboxQueued?'⚠ '+bn(d.outboxQueued)+'টি বার্তা পাঠানোর অপেক্ষায় (বার্তা ট্যাব)':'')));
 }
 
 async function orders(el){

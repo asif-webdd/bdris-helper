@@ -201,7 +201,37 @@ export function F(obj, label, path, o = {}) {
   return h('label', { class: 'f' + (o.wide ? ' wide' : '') }, label, el);
 }
 
-export const card = (title, ...kids) => h('section', { class: 'card' }, title ? h('div', { class: 'ct' }, title) : null, ...kids);
+// অ্যাকর্ডিয়ন কার্ড: শিরোনাম থাকলে ক্লিকে খোলে/বন্ধ হয়; একাধিক একসাথে খোলা থাকতে পারে; অবস্থা মনে রাখে।
+// বন্ধ থাকলেও ভেতরের ইনপুট DOM-এ থাকে (শুধু লুকানো), তাই তথ্য পড়া/বসানো বিঘ্নিত হয় না।
+const accGet = () => { try { return JSON.parse(localStorage.getItem('acc') || '{}'); } catch { return {}; } };
+const accSet = (k, v) => { try { const a = accGet(); a[k] = v ? 1 : 0; localStorage.setItem('acc', JSON.stringify(a)); } catch { /* ignore */ } };
+export function card(title, ...kids) {
+  const off = (() => { try { return localStorage.getItem('accOff') === '1'; } catch { return false; } })();
+  if (!title || off) return h('section', { class: 'card' }, title ? h('div', { class: 'ct' }, title) : null, ...kids);
+  const label = typeof title === 'string' ? title : (title.textContent || '');
+  const key = state.tab + '|' + label;
+  const saved = accGet()[key];
+  const open = saved === 1 || (saved === undefined && /^ফলাফল/.test(label));
+  const sec = h('section', { class: 'card fold' + (open ? ' open' : '') + (saved === undefined ? ' auto' : '') });
+  sec.dataset.k = key;
+  const head = h('button', { type: 'button', class: 'ct acc-h', 'aria-expanded': String(open) }, h('span', { class: 'chev' }, '▸'), h('span', { class: 'at' }, title));
+  head.onclick = () => { const o = !sec.classList.contains('open'); sec.classList.toggle('open', o); sec.classList.remove('auto'); head.setAttribute('aria-expanded', String(o)); accSet(key, o); };
+  sec.append(head, h('div', { class: 'cb' }, ...kids));
+  return sec;
+}
+// ভিউ আঁকার পর: প্রথম কার্ড (ও ভেতরের কার্ড) ডিফল্টে খোলা, উপরে "সব খুলুন/বন্ধ" বার
+export function enhanceAccordion(view) {
+  const all = [...view.querySelectorAll('.card.fold')];
+  if (!all.length) return;
+  const top = all.filter((c) => !c.parentElement.closest('.card.fold'));
+  const openIt = (c, o) => { c.classList.toggle('open', o); const b = c.querySelector(':scope > .acc-h'); if (b) b.setAttribute('aria-expanded', String(o)); };
+  all.forEach((c) => { if (c.classList.contains('auto') && c.parentElement.closest('.card.fold')) openIt(c, true); });
+  if (top[0] && top[0].classList.contains('auto')) openIt(top[0], true);
+  if (top.length >= 2) {
+    const setAll = (o) => all.forEach((c) => { openIt(c, o); accSet(c.dataset.k, o); c.classList.remove('auto'); });
+    view.prepend(h('div', { class: 'acc-bar' }, h('button', { type: 'button', onclick: () => setAll(true) }, '⌄ সব খুলুন'), h('button', { type: 'button', onclick: () => setAll(false) }, '⌃ সব বন্ধ')));
+  }
+}
 
 export function footer() {
   return h('div', { class: 'foot' }, h('div', { class: 'fb' }, 'জরুরী যোগাযোগ'),

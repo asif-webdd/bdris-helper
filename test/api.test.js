@@ -122,3 +122,29 @@ test('ডেটা পার্সিস্ট: রিস্টার্টে�
   for (let i = 0; i < 40; i++) { try { if ((await fetch(B + '/healthz')).ok) break; } catch { /* */ } await new Promise((r) => setTimeout(r, 150)); }
   const lg = await call('Salma', 'POST', '/api/auth/login', { email: 'salma@t.com', password: 'secret12' }); assert.equal(lg.s, 200); assert.equal(lg.j.user.balance, before);
 });
+
+// ---- MySQL মোড (নকল mysql2 দিয়ে): রিস্টার্টের পর ইউজার/ব্যালেন্স/লেজার/অ্যাডমিন পাসওয়ার্ড টিকে থাকে ----
+test('MySQL মোড: রিস্টার্টে সব ডেটা থাকে, ব্যালেন্স অক্ষত', async () => {
+  const port = await free(), f = path.join(os.tmpdir(), 'fakemysql-' + Date.now() + '.json'), base = 'http://127.0.0.1:' + port;
+  const env = { ...process.env, PORT: port, DATA_DIR: fs.mkdtempSync(path.join(os.tmpdir(), 'bh2-')), MYSQL_URL: 'mysql://u:p@127.0.0.1:3306/bh', BH_MYSQL_MODULE: path.join(__dirname, 'fake-mysql2.js'), BH_FAKE_MYSQL_FILE: f, ADMIN_PASSWORD: 'Admin#12345' };
+  const start = async () => { const p = spawn(process.execPath, [path.join(__dirname, '..', 'server', 'index.js')], { env, stdio: 'ignore' }); for (let i = 0; i < 40; i++) { try { if ((await fetch(base + '/healthz')).ok) break; } catch { /* */ } await new Promise((r) => setTimeout(r, 150)); } return p; };
+  const J = async (ck, m, u, b) => { const r = await fetch(base + u, { method: m, headers: { 'content-type': 'application/json', 'x-csrf': '1', ...(ck.v ? { cookie: ck.v } : {}) }, body: b ? JSON.stringify(b) : undefined }); const c = r.headers.get('set-cookie'); if (c) ck.v = c.split(';')[0]; return { s: r.status, j: await r.json() }; };
+  let p = await start(); const adm = {}, usr = {};
+  assert.equal((await (await fetch(base + '/healthz')).json()).storage, 'mysql');
+  await J(adm, 'POST', '/api/admin/login', { username: 'admin', password: 'Admin#12345' });
+  await J(usr, 'POST', '/api/auth/register', { name: 'Mysql User', email: 'm@t.com', phone: '01755555555', password: 'secret12' });
+  const o = await J(usr, 'POST', '/api/orders', { kind: 'recharge', amount: 200, method: 'bkash', trx: 'MYSQLTRX1', sender: '01700000000' });
+  await J(adm, 'POST', '/api/admin/orders/' + o.j.order.id + '/approve', {});
+  await J(adm, 'POST', '/api/admin/password', { old: 'Admin#12345', password: 'NewAdmin#9999' });
+  p.kill(); await new Promise((r) => setTimeout(r, 400));
+  const saved = JSON.parse(fs.readFileSync(f, 'utf8')); assert.ok(Object.keys(saved.docs).some((k) => k.startsWith('users')), 'users সারি আছে'); assert.equal(saved.ledger.length, 1);
+  p = await start();
+  const a2 = {}, u2 = {};
+  assert.equal((await J(a2, 'POST', '/api/admin/login', { username: 'admin', password: 'NewAdmin#9999' })).s, 200, 'বদলানো অ্যাডমিন পাসওয়ার্ড রিডিপ্লয়ের পরও থাকে');
+  assert.equal((await J(a2, 'POST', '/api/admin/login', { username: 'admin', password: 'Admin#12345' })).s, 401);
+  const lg = await J(u2, 'POST', '/api/auth/login', { email: 'm@t.com', password: 'secret12' }); assert.equal(lg.s, 200); assert.equal(lg.j.user.balance, 200);
+  assert.equal((await J(u2, 'GET', '/api/me')).j.ledger.length, 1);
+  // সেশনও টিকে (কুকি সহ)
+  assert.equal((await J(adm, 'GET', '/api/admin/me')).s, 200);
+  p.kill();
+});

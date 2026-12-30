@@ -18,7 +18,7 @@ const isSecure = (req) => process.env.COOKIE_SECURE === 'true' || (process.env.C
 const ip = (req) => String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
 
 // ---------- ডেটা বুটস্ট্র্যাপ ----------
-function bootstrap() {
+async function bootstrap() {
   const db = D.db;
   if (!db.settings) db.settings = {};
   if (!db.packages.length) L.DEFAULT_PACKAGES.forEach((p) => db.packages.push({ id: U.rid(4), ...p }));
@@ -26,16 +26,12 @@ function bootstrap() {
     const username = (process.env.ADMIN_USER || 'admin').toLowerCase();
     let pw = process.env.ADMIN_PASSWORD, generated = false;
     if (!pw) { pw = U.randPass(12); generated = true; }
-    require('crypto'); // keep sync flow: hash async below
-    U.hashPassword(pw).then((h) => {
-      db.staff.push({ id: U.rid(4), username, name: 'অ্যাডমিন', email: process.env.ADMIN_EMAIL || '', role: 'admin', perms: L.ALL_PERMS.slice(), active: true, passHash: h, createdAt: Date.now() });
-      D.commit(true);
-      console.log('[setup] প্রথম অ্যাডমিন তৈরি হয়েছে: ' + username + (generated ? ' | পাসওয়ার্ড (একবারই দেখানো হচ্ছে): ' + pw : ''));
-    });
+    const h = await U.hashPassword(pw);
+    db.staff.push({ id: U.rid(4), username, name: 'অ্যাডমিন', email: process.env.ADMIN_EMAIL || '', role: 'admin', perms: L.ALL_PERMS.slice(), active: true, passHash: h, createdAt: Date.now() });
+    console.log('[setup] প্রথম অ্যাডমিন তৈরি হয়েছে: ' + username + (generated ? ' | পাসওয়ার্ড (একবারই দেখানো হচ্ছে): ' + pw : ''));
   }
   D.commit(true);
 }
-bootstrap();
 
 // ---------- সেশন ----------
 function newSession(res, req, kind, id, name, hours) {
@@ -183,7 +179,7 @@ route('POST', '/api/admin/login', async (req, res, b) => {
   return { staff: staffView(st), perms: L.PERMS };
 });
 route('POST', '/api/admin/logout', async (req, res) => { endSession(req, res, 'bh_admin'); return { ok: true }; });
-route('GET', '/api/admin/me', async (req) => ({ staff: staffView(authStaff(req)), perms: L.PERMS, roles: L.ROLE_LABEL, roleDefaults: L.ROLE_DEFAULTS, notify: N.info() }));
+route('GET', '/api/admin/me', async (req) => ({ staff: staffView(authStaff(req)), perms: L.PERMS, roles: L.ROLE_LABEL, roleDefaults: L.ROLE_DEFAULTS, notify: N.info(), storage: D.mode }));
 
 route('GET', '/api/admin/dashboard', async (req) => {
   authStaff(req, 'reports.view'); const now = Date.now(), day = 864e5;
@@ -361,7 +357,7 @@ const server = http.createServer(async (req, res) => {
   const u = new URL(req.url, 'http://x'), pathname = u.pathname.replace(/\/{2,}/g, '/');
   try {
     secHeaders(res, req, pathname);
-    if (pathname === '/healthz') return sendJson(res, 200, { ok: true, users: D.db.users.length });
+    if (pathname === '/healthz') return sendJson(res, 200, { ok: true, storage: D.mode, users: D.db.users.length });
     if (pathname.startsWith('/api/')) {
       const isExt = pathname.startsWith('/api/ext/');
       if (isExt) { res.setHeader('Access-Control-Allow-Origin', '*'); res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type'); res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS'); res.setHeader('Access-Control-Max-Age', '86400'); if (req.method === 'OPTIONS') { res.writeHead(204); return res.end(); } }
@@ -371,6 +367,7 @@ const server = http.createServer(async (req, res) => {
       if (req.method !== 'GET' && !isExt) { const o = req.headers.origin; if (o && new URL(o).host !== req.headers.host) return sendJson(res, 403, { error: 'অনুরোধ বাতিল (origin)' }); }
       const body = req.method === 'GET' || req.method === 'DELETE' ? {} : await U.readJson(req, 2e5);
       const out = await m.r.fn(req, res, body, u.searchParams, m.params);
+      if (req.method !== 'GET') await D.settle();   // MySQL-এ সংরক্ষণ নিশ্চিত হওয়ার পর রেসপন্স
       return sendJson(res, 200, out);
     }
     if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405); return res.end(); }
@@ -382,7 +379,11 @@ const server = http.createServer(async (req, res) => {
 });
 
 if (require.main === module) {
-  server.listen(PORT, '0.0.0.0', () => { console.log('[BDRIS Helper] চালু: http://0.0.0.0:' + PORT + ' | ডেটা: ' + D.DIR + ' | অ্যাডমিন: /admin'); N.kick(); });
-  server.requestTimeout = 30000; server.headersTimeout = 15000;
+  (async () => {
+    try { await D.init(); } catch (e) { console.error('[fatal] ডেটাবেস চালু হয়নি:', e.message); process.exit(1); }
+    await bootstrap(); await D.settle();
+    server.requestTimeout = 30000; server.headersTimeout = 15000;
+    server.listen(PORT, '0.0.0.0', () => { console.log('[BDRIS Helper] চালু: http://0.0.0.0:' + PORT + ' | স্টোরেজ: ' + (D.mode === 'mysql' ? 'MySQL' : 'ফাইল ' + D.DIR) + ' | অ্যাডমিন: /admin'); N.kick(); });
+  })();
 }
 module.exports = { server };

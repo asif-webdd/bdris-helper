@@ -31,6 +31,9 @@ export function viewSet(v) {
     card('থিম (রং)',
       h('div', { class: 'thm' }, [['auto', '🖥 অটো'], ['light', '☀ লাইট'], ['dark', '🌙 ডার্ক']].map(([k, t]) => h('button', { class: (s.theme || 'auto') === k ? 'on' : '', onclick: async () => { s.theme = k; applyTheme(k); await S.save('settings', s); state.render(); } }, t))),
       h('div', { class: 'mu' }, 'অটো = কম্পিউটারের/ব্রাউজারের থিম অনুসরণ করে। পছন্দ সাথে সাথে সেভ হয়।')),
+    card('ভাঁজ (অ্যাকর্ডিয়ন)',
+      h('label', { class: 'chk' }, (() => { const c = h('input', { type: 'checkbox' }); let on = true; try { on = localStorage.getItem('accOff') !== '1'; } catch { /* ignore */ } c.checked = on; c.onchange = () => { try { localStorage.setItem('accOff', c.checked ? '0' : '1'); } catch { /* ignore */ } state.render(); }; return c; })(), ' প্রতিটি অংশ ভাঁজ করা (ক্লিকে খোলে) — বন্ধ করলে সব অংশ খোলা দেখাবে'),
+      h('div', { class: 'mu' }, 'একাধিক অংশ একসাথে খোলা রাখা যায়; কোনটা খোলা তা মনে রাখা হয়। উপরের "সব খুলুন/সব বন্ধ" বাটনও আছে।')),
     card('ছবি / স্ক্যান PDF পড়া',
       h('label', { class: 'f' }, 'পড়ার পদ্ধতি', (() => {
         const sel = h('select', {}, [['auto', 'স্বয়ংক্রিয়: AI আগে, না পারলে অফলাইন'], ['offline', 'শুধু অফলাইন (ছবি বাইরে যাবে না)'], ['ai', 'শুধু AI']].map(([v, t]) => h('option', { value: v }, t)));

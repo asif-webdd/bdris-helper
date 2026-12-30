@@ -106,3 +106,14 @@ body.locked header, body.locked main, body.locked #toast { display: none; }
 #login .lgb { padding: 10px; font-size: 14px; font-weight: 700; }
 #login .lgf { text-align: center; font-size: 11px; opacity: .65; }
 .lo { float: right; font-size: 11px; padding: 2px 8px; }
+/* অ্যাকর্ডিয়ন */
+.card.fold{padding:0;overflow:hidden}
+.acc-h{display:flex;align-items:center;gap:7px;width:100%;margin:0;padding:9px 10px;background:none;border:0;font:inherit;font-weight:700;font-size:13.5px;color:var(--gt);cursor:pointer;text-align:left}
+.acc-h .chev{display:inline-block;transition:transform .15s;font-size:11px;flex:none}
+.card.fold.open>.acc-h .chev{transform:rotate(90deg)}
+.card.fold>.cb{display:none;padding:0 10px 9px}
+.card.fold.open>.cb{display:block}
+.card.fold.open>.acc-h{border-bottom:1px solid var(--bd);margin-bottom:7px}
+.card.fold .card.fold{margin:6px 0}
+.acc-bar{display:flex;gap:6px;justify-content:flex-end;margin:2px 0 0}
+.acc-bar button{background:none;border:1px solid var(--bd);color:var(--gt);border-radius:7px;padding:2px 9px;font:inherit;font-size:11.5px;cursor:pointer}
