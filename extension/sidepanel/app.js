@@ -59,6 +59,10 @@ async function refreshStatus() {
     await showLocked(gate.reason);
   }
   state.access = gate; flushPending().catch(() => {});
+  // সাইটের নিজস্ব সাবমিট ব্লকের জন্য হার্টবিট: প্যানেল খোলা থাকলে পেজে জানানো হয় (সার্ভার সেটিং অনুযায়ী)
+  const pingGuard = () => { accessStatus().then((st) => { if (st) { state.access = st; if (window.__accUpdate) window.__accUpdate(st); } return st; }).catch(() => state.access).then((st) => send({ type: 'guardPing', on: !!st && st.guard !== false && st.active !== false }).catch(() => {})); };
+  setInterval(() => send({ type: 'guardPing', on: !!state.access && state.access.guard !== false }).catch(() => {}), 8000);
+  setInterval(pingGuard, 120000); send({ type: 'guardPing', on: gate.guard !== false }).catch(() => {});
   applyTheme(state.data.settings.theme);
   setTimeout(checkPendingShot, 900);
   try { const port = chrome.runtime.connect({ name: 'panel' }); chrome.windows.getCurrent().then((w) => port.postMessage({ windowId: w && w.id != null ? w.id : -1 })).catch(() => port.postMessage({ windowId: -1 })); } catch (e) { /* ignore */ }   // ভাসমান ট্যাবের টগলের জন্য: প্যানেল খোলা আছে জানানো

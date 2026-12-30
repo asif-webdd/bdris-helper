@@ -42,9 +42,15 @@
   BH.setText = (el, val) => {
     if (!el || val === undefined || val === null || String(val) === '') return false;
     if (el.readOnly || el.disabled) return false;
+    // ইংরেজি নামের ঘর (id …En) সবসময় বড় হাতের
+    if (/En$/.test(el.id || '') && (el.type === 'text' || el.tagName === 'TEXTAREA')) val = String(val).toUpperCase();
+    // মান আগে থেকেই একই থাকলে ইভেন্ট আবার ছোঁড়া হয় না — নইলে সাইটের হ্যান্ডলার আবার চলে (যেমন জন্ম তারিখে
+    // পপআপ দুইবার, আপলোড সারি মুছে যাওয়া, নির্ভরশীল ঘর রিসেট)।
+    if (String(el.value) === String(val)) return true;
     el.focus && el.focus();
     nativeSet(el, String(val));
-    BH.fire(el, ['input', 'keyup', 'change']);
+    // datepicker-এ keyup/input দিলে প্লাগইন নিজে আবার change ছোঁড়ে (পপআপ দুইবার); তাই শুধু একবার change
+    BH.fire(el, el.classList && el.classList.contains('datepicker') ? ['change'] : ['input', 'keyup', 'change']);
     el.blur && el.blur();
     BH.fire(el, ['focusout']);
     return true;
@@ -125,7 +131,13 @@
     if (sel.value !== o.value) {
       sel.value = o.value;
       BH.fire(sel, ['input', 'change']);
-      if (nextSel) await BH.waitFor(() => BH.sigOf(nextSel) !== before && nextSel.options.length > 1, 4000);
+      if (nextSel) {
+        const loaded = () => BH.sigOf(nextSel) !== before && nextSel.options.length > 1;
+        if (!(await BH.waitFor(loaded, 3500)) && sel.id) {   // সাড়া না পেলে পেজের jQuery দিয়ে change
+          try { await new Promise((r) => chrome.runtime.sendMessage({ type: 'jqChange', id: sel.id }, () => r())); } catch (e) { /* ignore */ }
+          await BH.waitFor(loaded, 7000);
+        }
+      }
     }
     return { ok: true, text: o.text.trim() };
   };

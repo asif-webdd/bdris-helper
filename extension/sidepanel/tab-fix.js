@@ -338,10 +338,19 @@ const addBtn = (k, label) => h('button', { class: 'sec sm', onclick: (e) => busy
   const r = await send({ type: 'corrFill', items: [{ key: k, label, cause: reasonFor(k), value }], opts: { delay: 0 } });
   const bad = r.report.filter((x) => !x.ok);
   if (bad.length) throw new Error(label + ': ' + (bad[0].msg || 'যোগ হয়নি'));
-  fx.pick[k] = true; updBtn(); toast('✔ যোগ হয়েছে: ' + label);
+  fx.pick[k] = true; updBtn();
+  fx.added = fx.added || {}; fx.added[k] = String(raw);   // যোগ হলে ঘরের বর্ডার ও বাটন সবুজ (মান বদলালে আবার স্বাভাবিক)
+  const row = e.target.closest('.cprow'); if (row) { markAdded(row, true); setTimeout(() => markAdded(row, true), 150); }
+  toast('✔ যোগ হয়েছে: ' + label);
 }) }, 'যোগ');
+const markAdded = (row, on) => { row.classList.toggle('added', on); const b = row.querySelector('button'); if (b) b.textContent = on ? '✔ যোগ' : 'যোগ'; };
 const SEL_OPT = (k) => (k === 'gender' ? { tag: 'select', options: GENDER_OPTS } : k === 'thChild' ? { tag: 'select', options: [['', '—'], ...Array.from({ length: 11 }, (_, i) => [String(i + 1), String(i + 1)])] } : {});
-const FRow = (fx, k, label) => h('div', { class: 'cprow' }, F(fx.vals, label, k, { ...SEL_OPT(k), on: (val) => { if (fx.defNat) delete fx.defNat[k]; fx.pick[k] = !!val; updBtn(); } }), addBtn(k, label));
+const FRow = (fx, k, label) => {
+  const isAdded = !!(fx.added && fx.added[k] !== undefined && fx.added[k] === String(fx.vals[k] || ''));
+  const row = h('div', { class: 'cprow' + (isAdded ? ' added' : '') }, F(fx.vals, label, k, { ...SEL_OPT(k), on: (val) => { if (fx.defNat) delete fx.defNat[k]; fx.pick[k] = !!val; updBtn(); if (fx.added && fx.added[k] !== undefined && fx.added[k] !== String(val || '')) { delete fx.added[k]; markAdded(row, false); } } }), addBtn(k, label));
+  if (isAdded) { const b = row.querySelector('button'); if (b) b.textContent = '✔ যোগ'; }
+  return row;
+};
 let updBtn = () => {};
 
 export function viewFix(v) {

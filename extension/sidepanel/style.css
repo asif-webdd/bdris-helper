@@ -117,3 +117,6 @@ body.locked header, body.locked main, body.locked #toast { display: none; }
 .card.fold .card.fold{margin:6px 0}
 .acc-bar{display:flex;gap:6px;justify-content:flex-end;margin:2px 0 0}
 .acc-bar button{background:none;border:1px solid var(--bd);color:var(--gt);border-radius:7px;padding:2px 9px;font:inherit;font-size:11.5px;cursor:pointer}
+/* সংশোধনী: "যোগ" হলে ঘরের বর্ডার সবুজ, বাটন সবুজ ব্যাকগ্রাউন্ড + সাদা লেখা */
+.cprow.added input,.cprow.added select,.cprow.added textarea{border-color:#1a9a5a!important;box-shadow:0 0 0 2px rgba(26,154,90,.18)}
+.cprow.added>button,.cprow.added button.sec{background:#1a9a5a!important;color:#fff!important;border-color:#1a9a5a!important}

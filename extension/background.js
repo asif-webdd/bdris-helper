@@ -36,6 +36,16 @@ chrome.runtime.onMessage.addListener((m, sender) => {
   }
 });
 
+// পেজের jQuery দিয়ে change ছোঁড়া (সাইটের ড্রপডাউন-হ্যান্ডলার শুধু jQuery-ইভেন্টে সাড়া দিলে — সাধারণ ইভেন্টে পরের স্তর লোড না হলে ফলব্যাক)
+chrome.runtime.onMessage.addListener((m, sender, reply) => {
+  if (!m || m.type !== 'jqChange' || !sender.tab) return;
+  chrome.scripting.executeScript({ target: { tabId: sender.tab.id }, world: 'MAIN', args: [m.id || ''], func: (id) => {
+    try { const el = document.getElementById(id); const $ = window.jQuery; if (el && $) { $(el).trigger('change'); return true; } } catch (e) { /* ignore */ }
+    return false;
+  } }).then((r) => reply({ ok: !!(r && r[0] && r[0].result) })).catch(() => reply({ ok: false }));
+  return true;
+});
+
 // এক নামের মানুষ: শেষ অংশ ফাঁকা থাকলে সাইটের jQuery-validate নিয়ম ওই দুই ঘরে শিথিল করা (পেজের MAIN জগতে)
 chrome.runtime.onMessage.addListener((m, sender) => {
   if (!m || m.type !== 'relaxLastName' || !sender.tab) return;

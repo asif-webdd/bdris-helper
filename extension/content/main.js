@@ -4,8 +4,11 @@
   if (BH.ready) return;
   BH.ready = true;
 
+  const FILLERS = new Set(['fillBirth', 'deathFill', 'corrFill', 'fillAddress', 'labelFill', 'otpSet']);
   async function handle(m) {
+    if (FILLERS.has(m.type) && BH.guard) BH.guard.markFilled();
     switch (m.type) {
+      case 'guardPing': if (BH.guard) BH.guard.set(m.on); return { ok: true };
       case 'siteNav': return Object.assign({ ok: true }, BH.extra.siteNav(m.path, m.force));
       case 'hello':   // হালকা: লোডের সময় বারবার ডাকলেও পেজ ধীর হয় না (ping ভারী: লেআউট + স্ক্যান)
         return { ok: true, url: location.href, blocked: BH.extra.blockedLite() };
@@ -29,7 +32,19 @@
       case 'sendOtpClick': {   // সাইটের "ওটিপি পাঠান" বাটন (ব্যবহারকারীর চাপা বোতাম থেকে)
         const b = document.getElementById('sendOtp');
         if (!b || !(b.offsetWidth || b.offsetHeight)) return { ok: false, msg: 'সাইটে "ওটিপি পাঠান" বাটন দেখা যাচ্ছে না — ফর্মের শেষ ধাপে যান' };
-        b.click(); return { ok: true };
+        const errCount = () => document.querySelectorAll('label.error:not(:empty), .has-error, input.error, select.error').length;
+        const was = errCount();
+        b.click();
+        // সাইট আগে ফর্ম যাচাই করে (jQuery validate): ব্যর্থ হলে লাল ত্রুটি দেখায়, OTP যায় না
+        await BH.sleep(900);
+        const bad = [...document.querySelectorAll('label.error, input.error, select.error')].filter((e) => BH.visible(e) || e.tagName !== 'LABEL');
+        if (bad.length && errCount() >= was) {
+          const first = bad.find((e) => BH.visible(e)) || bad[0];
+          try { first.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) { /* ignore */ }
+          const names = [...new Set(bad.filter((e) => e.tagName === 'LABEL').map((e) => (e.getAttribute('for') || '').replace(/^.*\./, '')).filter(Boolean))].slice(0, 4).join(', ');
+          return { ok: false, msg: 'সাইটের ফর্মে ' + bad.length + 'টি ঘর ঠিক নেই (লাল চিহ্নিত)' + (names ? ': ' + names : '') + ' — ঠিক করে আবার চাপুন' };
+        }
+        return { ok: true };
       }
       case 'corrToggle': {   // সংশোধন ফর্মের "…ঠিকানা সংশোধন" টিকবক্স প্যানেল থেকে চালু/বন্ধ (সাইটের নিজের ইভেন্টে প্যানেল খোলে/বন্ধ হয়)
         const grp = (BH.geo.resolve(m.key) || [])[0] || m.key;
@@ -56,6 +71,7 @@
         const vis = (e) => e && (e.offsetWidth || e.offsetHeight || e.getClientRects().length);
         const btn = cands.map((i) => document.getElementById(i)).find(vis);
         if (!btn) return { ok: false, msg: 'সাইটে এখন সাবমিট বাটন দেখা যাচ্ছে না — ফর্মের শেষ ধাপে (আবেদনকারী ও যোগাযোগ) যান' };
+        if (BH.guard) BH.guard.allowOnce();   // এক্সটেনশনের নিজের সাবমিট — ব্লক নয়
         btn.click();
         return { ok: true, id: btn.id };
       }

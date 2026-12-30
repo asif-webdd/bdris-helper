@@ -14,10 +14,16 @@ export async function geoSync(g, a, key, noEnable) {
   const values = { country: a.country || 'বাংলাদেশ' }; for (const k of GEO_KEYS) values[k] = a[k] || '';
   const sig = sigOf(a);
   if (g.busy || g.sig === sig || Date.now() - g.failAt < 6000) return;
+  if (g.lastSig !== sig) { g.lastSig = sig; g.tries = 0; }
   g.busy = true;
   try {
     const r = await send({ type: 'geoChain', key: key || 'birth', values, noEnable: !!noEnable });
-    if (r && r.ok && r.levels && ((r.levels.division && r.levels.division.length) || (r.levels.country && r.levels.country.length))) { g.levels = r.levels; g.err = r.err; g.sig = sig; }
+    if (r && r.ok && r.levels && ((r.levels.division && r.levels.division.length) || (r.levels.country && r.levels.country.length))) {
+      g.levels = r.levels; g.err = r.err; g.sig = sig;
+      // বিভাগ/জেলা বাছা কিন্তু পরের স্তরের তালিকা আসেনি (সাইট ধীর) — নিজে থেকে কয়েকবার আবার চেষ্টা
+      const L = r.levels, miss = (a.division && !(L.district && L.district.length)) || (a.district && !(L.upazila && L.upazila.length));
+      if (miss && (g.tries || 0) < 3) { g.tries = (g.tries || 0) + 1; g.sig = ''; g.failAt = 0; setTimeout(() => state.render(), 1800); }
+    }
     else { g.levels = null; g.failAt = Date.now(); }
   } catch { g.levels = null; g.failAt = Date.now(); }
   finally { g.busy = false; state.render(); }
@@ -56,6 +62,7 @@ export function geoFields(g, a, persist) {
     };
     out.push(h('label', { class: 'f' + (k === 'upazila' ? ' wide' : '') }, GEO_LABELS[k], el));
   }
+  if (g.busy || (g.tries && g.sig === '')) out.push(h('div', { class: 'mu wide' }, '⏳ সাইট থেকে তালিকা আসছে…'));
   return out;
 }
 

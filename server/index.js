@@ -256,12 +256,13 @@ route('GET', '/api/admin/outbox', async (req) => { authStaff(req, 'messages.mana
 route('POST', '/api/admin/outbox/:id/sent', async (req, res, b, q, p) => { const st = authStaff(req, 'messages.manage'); const m = D.db.outbox.find((x) => x.id === p.id); if (!m) throw err(404, 'বার্তা নেই'); m.status = 'sent'; m.sentAt = Date.now(); m.manual = true; m.body = N.redact(m.body); D.commit(true); aud(st, 'outbox_manual_sent', m.id); return { ok: true }; });
 route('POST', '/api/admin/outbox/:id/resend', async (req, res, b, q, p) => { const st = authStaff(req, 'messages.manage'); const m = D.db.outbox.find((x) => x.id === p.id); if (!m) throw err(404, 'বার্তা নেই'); m.status = 'queued'; m.attempts = 0; m.lastError = ''; D.commit(true); aud(st, 'outbox_resend', m.id); N.kick(); return { ok: true }; });
 
-route('GET', '/api/admin/settings', async (req) => { authStaff(req, 'settings.manage'); const s = L.settings(); return { pay: s.pay, bank: s.bank, wa: s.wa, rc: L.rc(), emailTpl: s.emailTpl, smsTpl: s.smsTpl, pkgEmailTpl: s.pkgEmailTpl, pkgSmsTpl: s.pkgSmsTpl, welcomeTpl: s.welcomeTpl, notify: N.info() }; });
+route('GET', '/api/admin/settings', async (req) => { authStaff(req, 'settings.manage'); const s = L.settings(); return { pay: s.pay, bank: s.bank, wa: s.wa, rc: L.rc(), guard: s.guard !== false, emailTpl: s.emailTpl, smsTpl: s.smsTpl, pkgEmailTpl: s.pkgEmailTpl, pkgSmsTpl: s.pkgSmsTpl, welcomeTpl: s.welcomeTpl, notify: N.info() }; });
 route('PUT', '/api/admin/settings', async (req, res, b) => {
   const st = authStaff(req, 'settings.manage'), s = D.db.settings;
   for (const m of ['bkash', 'nagad', 'rocket']) if (b.pay && b.pay[m]) { s.pay = s.pay || {}; s.pay[m] = { number: U.clean(b.pay[m].number, 30), type: U.clean(b.pay[m].type, 20) }; }
   if (b.bank) s.bank = { bank: U.clean(b.bank.bank, 80), branch: U.clean(b.bank.branch, 80), accName: U.clean(b.bank.accName, 80), accNo: U.clean(b.bank.accNo, 40), routing: U.clean(b.bank.routing, 20) };
   if ('wa' in b) s.wa = U.clean(b.wa, 20);
+  if ('guard' in b) s.guard = !!b.guard;
   if (b.rc) { const r = b.rc; const min = Math.floor(Number(r.min)), fee = Math.floor(Number(r.fee)), days = Math.floor(Number(r.days)); if (!(min > 0 && fee > 0 && days > 0 && days <= 3650)) throw err(400, 'রিচার্জ নিয়মের মান সঠিক নয়'); if (fee > min) throw err(400, 'সাবমিট চার্জ ন্যূনতম রিচার্জের বেশি হতে পারে না'); s.rc = { min, fee, days, stack: !!r.stack, quick: (Array.isArray(r.quick) ? r.quick : String(r.quick || '').split(/[,\s]+/)).map(Number).filter((x) => x >= min).slice(0, 8) }; }
   for (const k of ['emailTpl', 'smsTpl', 'pkgEmailTpl', 'pkgSmsTpl', 'welcomeTpl']) if (typeof b[k] === 'string') s[k] = b[k].slice(0, 1000);
   D.commit(true); aud(st, 'settings_update'); return { ok: true };
@@ -378,12 +379,26 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
+// ডেটাবেস প্রস্তুত না হওয়া পর্যন্ত সার্ভার চালু থাকে ও কারণ দেখায় (Bad Gateway এড়াতে); নিজে নিজে আবার চেষ্টা করে
+let dbReady = false, dbError = '';
+const origHandler = server.listeners('request')[0];
+server.removeAllListeners('request');
+server.on('request', (req, res) => {
+  if (dbReady) return origHandler(req, res);
+  const p = new URL(req.url, 'http://x').pathname;
+  const body = { ok: false, ready: false, storage: D.mode, error: dbError || 'ডেটাবেস চালু হচ্ছে…' };
+  if (p === '/healthz') { res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' }); return res.end(JSON.stringify(body)); }
+  res.writeHead(503, { 'Content-Type': 'text/plain; charset=utf-8', 'Retry-After': '5' });
+  res.end('সার্ভার চালু হচ্ছে — ডেটাবেস: ' + body.error);
+});
 if (require.main === module) {
+  server.requestTimeout = 30000; server.headersTimeout = 15000;
+  server.listen(PORT, '0.0.0.0', () => console.log('[BDRIS Helper] পোর্ট ' + PORT + '-এ শুনছে | স্টোরেজ: ' + (D.mode === 'mysql' ? 'MySQL' : 'ফাইল ' + D.DIR) + ' | অ্যাডমিন: /admin'));
   (async () => {
-    try { await D.init(); } catch (e) { console.error('[fatal] ডেটাবেস চালু হয়নি:', e.message); process.exit(1); }
-    await bootstrap(); await D.settle();
-    server.requestTimeout = 30000; server.headersTimeout = 15000;
-    server.listen(PORT, '0.0.0.0', () => { console.log('[BDRIS Helper] চালু: http://0.0.0.0:' + PORT + ' | স্টোরেজ: ' + (D.mode === 'mysql' ? 'MySQL' : 'ফাইল ' + D.DIR) + ' | অ্যাডমিন: /admin'); N.kick(); });
+    for (let i = 1; ; i++) {
+      try { await D.init(); await bootstrap(); await D.settle(); dbReady = true; dbError = ''; console.log('[BDRIS Helper] ডেটাবেস প্রস্তুত'); N.kick(); return; }
+      catch (e) { dbError = String((e && (e.code ? e.code + ': ' : '') + e.message) || e).replace(/:[^:@/\s]+@/g, ':***@').slice(0, 300); console.error('[db] চালু হয়নি (চেষ্টা ' + i + '): ' + dbError); await new Promise((r) => setTimeout(r, Math.min(30000, 3000 * i))); }
+    }
   })();
 }
 module.exports = { server };

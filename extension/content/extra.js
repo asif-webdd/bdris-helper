@@ -37,16 +37,31 @@
       for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
       dt.items.add(new File([u8], f.name, { type: f.mime }));
     }
+    const rowsNow = () => [...document.querySelectorAll('tr.template-upload')];
+    const before = new Set(rowsNow());
     input.files = dt.files;
     BH.fire(input, ['input', 'change']);
     const res = { ok: true, count: dt.files.length, typed: 0, started: 0, untyped: [], done: [] };
     if (opts.auto === false) return res;
-    const rowOf = (name) => [...document.querySelectorAll('tr.template-upload')].find((r) => (r.querySelector('.name') || {}).textContent === name);
-    for (const f of files) {
-      const row = await BH.waitFor(() => rowOf(f.name), 4000);
-      if (!row) continue;
-      const sel = row.querySelector('select.attchment-type-upload, select.attachment-type-upload');
+    // নতুন সারিগুলো (একাধিক ফাইল হলে সবগুলো) আসা পর্যন্ত অপেক্ষা; ফাইলের ক্রমে সারির ক্রম মেলানো (নাম এক হলেও ঠিক থাকে)
+    const fresh = () => rowsNow().filter((r) => !before.has(r));
+    await BH.waitFor(() => fresh().length >= files.length, 8000);
+    const trimName = (r) => ((r.querySelector('.name') || {}).textContent || '').replace(/\s+/g, ' ').trim();
+    const nr = fresh(), used = new Set();
+    const rowFor = (f, i) => {
+      let r = nr.length === files.length ? nr[i] : null;
+      if (!r) r = nr.find((x) => !used.has(x) && trimName(x) === String(f.name).replace(/\s+/g, ' ').trim());
+      if (!r) r = nr.find((x) => !used.has(x));
+      if (r) used.add(r);
+      return r;
+    };
+    for (let i = 0; i < files.length; i++) {
+      const f = files[i];
+      const row = rowFor(f, i);
+      if (!row) { res.untyped.push(f.name); continue; }
+      const sel = await BH.waitFor(() => row.querySelector('select.attchment-type-upload, select.attachment-type-upload'), 2500);
       if (sel) {
+        await BH.waitFor(() => sel.options.length > 1, 3000);
         const sameTxt = (x) => dec(x || '').replace(/\s+/g, ' ').trim();
         let o = null;
         if (f.label) {   // প্যানেলে সাইটের যে নাম বাছা হয়েছে, হুবহু সেই নামের অপশন
@@ -67,8 +82,8 @@
       }
       const st = row.querySelector('button.start');
       if (st && sel && sel.value !== '-1') {
-        await BH.waitFor(() => !st.disabled, 1500);
-        if (!st.disabled) { st.click(); res.started++; res.done.push(f.name); }
+        await BH.waitFor(() => !st.disabled, 2500);
+        if (!st.disabled) { st.click(); res.started++; res.done.push(f.name); await BH.sleep(350); }
       }
     }
     return res;

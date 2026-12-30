@@ -65,13 +65,24 @@
 
   // "ডাকঘর-কোড" (যেমন দুলারহাট-৮৩৪১) একটি ঘরে এলে সাইটের আলাদা ডাকঘর ও পোস্টকোড ঘরে ভাগ করে বসানো
   const POST_RE = /^(.*?)[\s\-–—,]*([0-9০-৯]{4})\s*$/;
+  const BNDIG = '০১২৩৪৫৬৭৮৯';
+  const toBn = (x) => String(x).replace(/\d/g, (d) => BNDIG[d]);
+  // কোড (৪ ডিজিট) যেখানেই থাকুক, সাইটের বাংলা ও ইংরেজি দুই ডাকঘর ঘরেই "নাম-কোড" হিসেবে বসে
+  // (বাংলায় বাংলা অঙ্ক, ইংরেজিতে ইংরেজি অঙ্ক); লুকানো পোস্টকোড ঘরেও ইংরেজি অঙ্কে বসে।
   const splitPost = (v0) => {
     const v = Object.assign({}, v0); let code = '';
+    const names = {};
     for (const k of ['postOfcBn', 'postOfcEn']) {
-      const m = POST_RE.exec(String(v[k] || '').trim());
-      if (m) { code = code || m[2]; v[k] = m[1].trim(); }
+      const raw = String(v[k] || '').trim(); if (!raw) continue;
+      const m = POST_RE.exec(raw);
+      if (m) { code = code || BH.digits(m[2]); names[k] = m[1].trim(); } else names[k] = raw;
     }
-    if (code) v.postCode = BH.digits ? BH.digits(code) : code;
+    if (!code && v.postCode) { const c = BH.digits(String(v.postCode)).replace(/\D/g, ''); if (c) code = c; }
+    if (code) {
+      v.postCode = code;
+      if (names.postOfcBn) v.postOfcBn = names.postOfcBn + '-' + toBn(code);
+      if (names.postOfcEn) v.postOfcEn = names.postOfcEn + '-' + code;
+    }
     return v;
   };
   geo.fill = async (group, v, opts = {}) => {
@@ -160,7 +171,7 @@
     for (let i = 0; i < steps.length; i++) {
       const [name, cls] = steps[i], el = sel(group, cls);
       if (!el) break;
-      const okEl = await BH.waitFor(() => BH.visible(el) && el.options.length > 1, i === 0 ? 2000 : 1500);
+      const okEl = await BH.waitFor(() => BH.visible(el) && el.options.length > 1, i === 0 ? 3000 : 4500);
       if (!okEl && (i > 0 || el.options.length <= 1)) break;   // লুকানো বা খালি স্তর (যেমন সিটি কর্পোরেশনে ইউনিয়ন নেই)
       levels[name] = opts(el);
       const want = v[name];
@@ -170,7 +181,11 @@
       if (!r.ok) { err = name; break; }
       if (el.value === prev) continue;   // আগে থেকেই বাছা ছিল — অপেক্ষা দরকার নেই
       // পরের স্তর (বা ওয়ার্ড) লোড হওয়া পর্যন্ত অপেক্ষা
-      await BH.waitFor(() => nx.some((e, j) => BH.sigOf(e) !== before[j] && e.options.length > 1), 3500);
+      const loaded = () => nx.some((e, j) => BH.sigOf(e) !== before[j] && e.options.length > 1);
+      if (!(await BH.waitFor(loaded, 3500)) && el.id) {   // সাড়া না পেলে পেজের jQuery দিয়ে change ছুঁড়ে আবার অপেক্ষা
+        try { await new Promise((r2) => chrome.runtime.sendMessage({ type: 'jqChange', id: el.id }, () => r2())); } catch (e2) { /* ignore */ }
+        await BH.waitFor(loaded, 7000);
+      }
     }
     const w = wardEl(); if (w) levels.ward = opts(w);
     if (!err && v.ward && w) { const r = await BH.setSelect(w, { text: String(v.ward) }); if (!r.ok) err = 'ward'; }

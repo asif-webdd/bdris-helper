@@ -1,7 +1,11 @@
 // ঠিকানা/গ্রাম ট্যাব (রেফারেন্স স্ক্রিনশট অনুযায়ী)
 import * as S from './store.js';
 import * as Imp from './importers.js';
+import { newGeo, geoSync, geoFields } from './geoui.js';
 import { state, h, put, toast, busy, send, F, card, footer, repList, openForm, resolveVillage, fillAddressTo, ADDR_TYPES } from './ui.js';
+
+let _ag = { id: null, g: null };
+const addrGeo = (id) => { if (_ag.id !== id || !_ag.g) _ag = { id, g: newGeo() }; return _ag.g; };
 
 export const VILLAGE_FIELDS = [
   { k: 'villageBn', label: 'গ্রাম/পাড়া/মহল্লা (বাংলায়)' }, { k: 'villageEn', label: 'Village (English)' },
@@ -35,14 +39,13 @@ export function viewAddr(v) {
         h('span', { class: 'chev' }, '▾'));
     }
     const e = state.edit; S.mergePost(e);
+    geoSync(addrGeo(x.id, e), e, keys()[0] || 'birth', true);   // সাইটের ফর্ম খোলা থাকলে বিভাগ→জেলা→উপজেলা→ইউনিয়ন→ওয়ার্ড ড্রপডাউন
     return h('div', { class: 'acc open' },
       h('div', { class: 'ah', onclick: () => { state.open = null; state.render(); } }, h('div', { class: 'ai' }, h('div', { class: 't' }, [x.villageBn, x.villageEn].filter(Boolean).join(' · ')), h('div', { class: 'm' }, subLine(x))), h('span', { class: 'chev' }, '▴')),
       h('div', { class: 'ad' },
         h('div', { class: 'mu' }, 'গ্রামের বিস্তারিত: ' + (x.villageBn || x.villageEn)),
         h('div', { class: 'grid' },
-          h('label', { class: 'f' }, 'দেশ', h('input', { value: 'বাংলাদেশ', disabled: true })), F(e, 'বিভাগ', 'division'),
-          F(e, 'জেলা', 'district'), F(e, 'উপজেলা/সিটি কর্পো.', 'upazila'),
-          F(e, 'পৌরসভা/ইউনিয়ন', 'union'), F(e, 'ওয়ার্ড', 'ward', { type: 'number' }),
+          ...geoFields(addrGeo(x.id, e), e),
           F(e, 'ডাকঘর (বাংলা)', 'postOfcBn'), F(e, 'ডাকঘর (ইংরেজি)', 'postOfcEn'),
           F(e, 'গ্রাম/পাড়া/মহল্লা (বাংলায়)', 'villageBn'), F(e, 'গ্রাম/পাড়া/মহল্লা (ইংরেজি)', 'villageEn'),
           F(e, 'বাসা ও সড়ক (বাংলা)', 'houseBn'), F(e, 'বাসা ও সড়ক (ইংরেজি)', 'houseEn')),

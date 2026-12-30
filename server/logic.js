@@ -25,6 +25,7 @@ const DEFAULT_SETTINGS = {
   pay: { bkash: { number: '01XXXXXXXXX', type: 'Personal' }, nagad: { number: '01XXXXXXXXX', type: 'Personal' }, rocket: { number: '01XXXXXXXXX-X', type: 'Personal' } },
   bank: { bank: 'ব্যাংকের নাম', branch: 'শাখা', accName: 'অ্যাকাউন্টের নাম', accNo: '0000000000000', routing: '' },
   wa: '01851706606',
+  guard: true,
   rc: { min: 50, fee: 5, days: 30, stack: true, quick: [50, 100, 200, 500] },
   emailTpl: 'প্রিয় {name},\nআপনার ৳{amount} রিচার্জ ({order}) অনুমোদিত হয়েছে।\nবর্তমান ব্যালেন্স: ৳{balance} | মেয়াদ: {expiry} পর্যন্ত।\n{login}\nধন্যবাদ — BDRIS Helper',
   smsTpl: 'BDRIS Helper: ৳{amount} রিচার্জ সফল। ব্যালেন্স ৳{balance}, মেয়াদ {expiry}। {login}',
@@ -135,6 +136,6 @@ function chargeSubmit(u, submitId, note) {
   D.commit(true);
   return { ok: true, charged: r.fee, mode: 'wallet', ...publicStat(u) };
 }
-function publicStat(u) { const t = stat(u); return { status: { active: t.active, reason: t.reason, mode: t.mode, balance: t.balance, daysLeft: t.daysLeft, expiresAt: t.expiresAt, pkgName: t.pkgName, pkgDaysLeft: t.pkgDaysLeft, pkgExpiresAt: t.pkgExpiresAt, fee: t.fee, submits: t.submits } }; }
+function publicStat(u) { const t = stat(u); return { status: { active: t.active, reason: t.reason, mode: t.mode, balance: t.balance, daysLeft: t.daysLeft, expiresAt: t.expiresAt, pkgName: t.pkgName, pkgDaysLeft: t.pkgDaysLeft, pkgExpiresAt: t.pkgExpiresAt, fee: t.fee, submits: t.submits, guard: settings().guard !== false } }; }
 
 module.exports = { PERMS, ALL_PERMS, ROLE_DEFAULTS, ROLE_LABEL, DEFAULT_SETTINGS, DEFAULT_PACKAGES, settings, rc, stat, walletAfter, pkgAfter, ledgerAdd, queueMessages, nextOrderNo, approveOrder, chargeSubmit, publicStat, bn, fmtDate, fill, loginText, DAY };

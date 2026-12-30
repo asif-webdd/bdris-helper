@@ -47,6 +47,7 @@
         "content/birth.js",
         "content/scrape.js",
         "content/extra.js",
+        "content/guard.js",
         "content/correction.js",
         "content/death.js",
         "content/main.js"

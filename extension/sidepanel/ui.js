@@ -197,7 +197,13 @@ export function F(obj, label, path, o = {}) {
   const el = h(o.tag || 'input', { type: o.type || 'text', placeholder: o.ph || '' });
   if (o.options) o.options.forEach(([v, t]) => el.append(h('option', { value: v }, t)));
   el.value = S.getPath(obj, path) ?? '';
-  el.oninput = el.onchange = () => { S.setPath(obj, path, el.value); if (o.on) o.on(el.value); };
+  // ইংরেজি ঘর (কী "…En"-এ শেষ): ইউজার ছোট হাতের লিখলেও বড় হাতের (UPPERCASE) হবে
+  const en = /En$/.test(String(path)) && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') && el.type === 'text';
+  if (en && el.value) { el.value = el.value.toUpperCase(); S.setPath(obj, path, el.value); }
+  el.oninput = el.onchange = () => {
+    if (en) { const u = el.value.toUpperCase(); if (u !== el.value) { const a = el.selectionStart, b = el.selectionEnd; el.value = u; try { el.setSelectionRange(a, b); } catch { /* ignore */ } } }
+    S.setPath(obj, path, el.value); if (o.on) o.on(el.value);
+  };
   return h('label', { class: 'f' + (o.wide ? ' wide' : '') }, label, el);
 }
 
