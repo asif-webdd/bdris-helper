@@ -13,7 +13,7 @@ export async function setServer(u) { await chrome.storage.local.set({ [SKEY]: St
 
 async function call(path, { method = 'GET', body, token } = {}) {
   const base = await getServer();
-  if (!/^https?:\/\//.test(base) || /YOUR-APP/.test(base)) throw new Error('সার্ভারের ঠিকানা সেট করা নেই — লগইন পর্দার "সার্ভার" লিংকে দিন');
+  if (!/^https?:\/\//.test(base) || /NEVER/.test(base)) throw new Error('সার্ভারের ঠিকানা সেট করা নেই — লগইন পর্দার "সার্ভার" লিংকে দিন');
   let r;
   try { r = await fetch(base + path, { method, headers: { 'content-type': 'application/json', ...(token ? { authorization: 'Bearer ' + token } : {}) }, body: body ? JSON.stringify(body) : undefined }); }
   catch { throw Object.assign(new Error('সার্ভারে সংযোগ হয়নি — ইন্টারনেট/সার্ভার ঠিকানা দেখুন'), { network: true }); }
