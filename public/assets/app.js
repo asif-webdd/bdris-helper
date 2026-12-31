@@ -78,7 +78,7 @@ function printPerson(v){
     h('div',{class:'ps-meta'},h('div',null,h('small',null,'জন্ম নিবন্ধন নম্বর'),h('b',null,T(v.brn))),h('div',{class:'r'},h('small',null,'জন্ম তারিখ'),h('b',null,T(v.dob)))),
     h('table',{class:'ps-t'},h('thead',null,h('tr',null,h('th',null,'বিবরণ'),h('th',null,'বাংলা'),h('th',null,'ইংরেজি'))),
       h('tbody',null,pair('নাম','nameBn','nameEn'),pair('পিতার নাম','fatherNameBn','fatherNameEn'),pair('মাতার নাম','motherNameBn','motherNameEn'),
-        one('নিবন্ধন অফিস','office'),one('অফিসের ঠিকানা','officeAddress'),one('মোবাইল','phone'),one('ইমেইল','email'))),
+        (v.extra&&v.extra.length?'':''),one('নিবন্ধন অফিস','office'),one('অফিসের ঠিকানা','officeAddress'),one('মোবাইল','phone'),one('ইমেইল','email'))),
     h('div',{class:'ps-f'},'এটি BDRIS Helper-এর তৈরি তথ্য সারাংশ — সরকারি জন্ম নিবন্ধন সনদ নয় এবং সনদের বিকল্প হিসেবে ব্যবহারযোগ্য নয়। তৈরির সময়: '+new Date().toLocaleString('bn-BD')));
   document.body.appendChild(sh);
   const clean=()=>{sh.remove();window.removeEventListener('afterprint',clean)};window.addEventListener('afterprint',clean);
@@ -122,7 +122,7 @@ function lookupCard(L){
     h('div',{class:'caprow'},h('div',null,h('div',{class:'row',style:'margin-bottom:6px'},h('span',{class:'muted small',style:'font-weight:600'},'সিকিউরিটি ক্যাপচা'),h('span',{class:'sp'}),h('button',{type:'button',class:'btn ghost sm',onclick:getCaptcha},ic('refresh'),'রিলোড')),capImg),
       h('label',{class:'f capin'},'ক্যাপচা টেক্সট (নিজে লিখুন)',capIn),loadBtn));
   function showPerson(p){
-    const v={nameBn:p.nameBn,nameEn:p.nameEn,fatherNameBn:p.fatherNameBn,fatherNameEn:p.fatherNameEn,motherNameBn:p.motherNameBn,motherNameEn:p.motherNameEn,brn:p.brn||brn.value,dob:p.dob||dob.value,office:p.officeBn||p.officeEn,officeAddress:p.officeAddressBn||p.officeAddressEn,phone:p.phone,email:p.email};
+    const v={nameBn:p.nameBn,nameEn:p.nameEn,fatherNameBn:p.fatherNameBn,fatherNameEn:p.fatherNameEn,motherNameBn:p.motherNameBn,motherNameEn:p.motherNameEn,brn:p.brn||brn.value,dob:p.dob||dob.value,office:p.officeBn||p.officeEn,officeAddress:p.officeAddressBn||p.officeAddressEn,phone:p.phone,email:p.email,extra:(p.extra||[]).map(x=>({k:x[0],v:x[1]}))};
     const fld=(l,k)=>h('label',{class:'f'},l,h('div',{class:'cp'},h('input',{value:v[k]||'',oninput:(e)=>{v[k]=e.target.value}}),h('button',{type:'button',class:'btn ghost sm icon-btn','aria-label':'কপি',onclick:()=>copy(v[k]||'')},ic('copy'))));
     const sec=(t,...f)=>h('div',{class:'psec'},h('div',{class:'psec-t'},t),h('div',{class:'grid g2'},f));
     res.replaceChildren(h('form',{class:'person',onsubmit:(e)=>e.preventDefault()},
@@ -131,6 +131,7 @@ function lookupCard(L){
       sec('নিবন্ধন ও অফিস',fld('নিবন্ধন অফিস','office'),fld('অফিসের ঠিকানা','officeAddress'),fld('জন্ম নিবন্ধন নম্বর','brn'),fld('জন্ম তারিখ','dob')),
       sec('ব্যক্তিগত তথ্য',fld('নাম (বাংলা)','nameBn'),fld('নাম (ইংরেজি)','nameEn')),
       sec('পিতা-মাতার তথ্য',fld('পিতার নাম (বাংলা)','fatherNameBn'),fld('পিতার নাম (ইংরেজি)','fatherNameEn'),fld('মাতার নাম (বাংলা)','motherNameBn'),fld('মাতার নাম (ইংরেজি)','motherNameEn')),
+      v.extra.length?h('div',{class:'psec'},h('div',{class:'psec-t'},'সাইট থেকে পাওয়া অন্যান্য ফিল্ড'),h('div',{class:'grid g2'},v.extra.map(x=>h('label',{class:'f'},x.k,h('input',{value:x.v,oninput:(e)=>{x.v=e.target.value}}))))):'',
       (v.phone||v.email)?sec('যোগাযোগ',v.phone?fld('মোবাইল','phone'):'',v.email?fld('ইমেইল','email'):''):''));
   }
   card.append(title,h('div',{class:'muted small',style:'margin-bottom:12px'},'সরকারি সাইটের ক্যাপচা ছবি এখানে নিজে থেকেই আসে; আপনি নিজে টাইপ করবেন। ব্যক্তির তথ্য আমরা সংরক্ষণ করি না।'),form,h('div',{style:'margin-top:12px'},msg,res));
