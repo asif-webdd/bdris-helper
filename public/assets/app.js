@@ -71,13 +71,14 @@ function heroArt(){
 function printPerson(v){
   const T=(x)=>String(x||'').trim()||'—';
   const pair=(l,bn,en)=>h('tr',null,h('th',null,l),h('td',null,T(v[bn])),h('td',null,T(v[en])));
+  const pairIf=(l,bn,en)=>(T(v[bn])==='—'&&T(v[en])==='—')?'':pair(l,bn,en);
   const one=(l,k)=>T(v[k])==='—'?'':h('tr',null,h('th',null,l),h('td',{colspan:2},T(v[k])));
   document.getElementById('printSheet')?.remove();
   const sh=h('div',{id:'printSheet'},
     h('div',{class:'ps-h'},h('img',{src:'/assets/logo.png',alt:''}),h('div',null,h('b',null,'BDRIS Helper'),h('div',null,'ব্যক্তির তথ্য সারাংশ'))),
     h('div',{class:'ps-meta'},h('div',null,h('small',null,'জন্ম নিবন্ধন নম্বর'),h('b',null,T(v.brn))),h('div',{class:'r'},h('small',null,'জন্ম তারিখ'),h('b',null,T(v.dob)))),
     h('table',{class:'ps-t'},h('thead',null,h('tr',null,h('th',null,'বিবরণ'),h('th',null,'বাংলা'),h('th',null,'ইংরেজি'))),
-      h('tbody',null,pair('নাম','nameBn','nameEn'),pair('পিতার নাম','fatherNameBn','fatherNameEn'),pair('মাতার নাম','motherNameBn','motherNameEn'),
+      h('tbody',null,pair('নাম','nameBn','nameEn'),pair('পিতার নাম','fatherNameBn','fatherNameEn'),pair('মাতার নাম','motherNameBn','motherNameEn'),pairIf('পিতার জাতীয়তা','fatherNatBn','fatherNatEn'),pairIf('মাতার জাতীয়তা','motherNatBn','motherNatEn'),pairIf('জন্মস্থান','birthPlaceBn','birthPlaceEn'),pairIf('স্থায়ী ঠিকানা','permAddrBn','permAddrEn'),one('লিঙ্গ','sex'),one('নিবন্ধনের তারিখ','regDate'),one('ইস্যুর তারিখ','issueDate'),
         (v.extra&&v.extra.length?'':''),one('নিবন্ধন অফিস','office'),one('অফিসের ঠিকানা','officeAddress'),one('মোবাইল','phone'),one('ইমেইল','email'))),
     h('div',{class:'ps-f'},'এটি BDRIS Helper-এর তৈরি তথ্য সারাংশ — সরকারি জন্ম নিবন্ধন সনদ নয় এবং সনদের বিকল্প হিসেবে ব্যবহারযোগ্য নয়। তৈরির সময়: '+new Date().toLocaleString('bn-BD')));
   document.body.appendChild(sh);
@@ -122,8 +123,9 @@ function lookupCard(L){
     h('div',{class:'caprow'},h('div',null,h('div',{class:'row',style:'margin-bottom:6px'},h('span',{class:'muted small',style:'font-weight:600'},'সিকিউরিটি ক্যাপচা'),h('span',{class:'sp'}),h('button',{type:'button',class:'btn ghost sm',onclick:getCaptcha},ic('refresh'),'রিলোড')),capImg),
       h('label',{class:'f capin'},'ক্যাপচা টেক্সট (নিজে লিখুন)',capIn),loadBtn));
   function showPerson(p){
-    const v={nameBn:p.nameBn,nameEn:p.nameEn,fatherNameBn:p.fatherNameBn,fatherNameEn:p.fatherNameEn,motherNameBn:p.motherNameBn,motherNameEn:p.motherNameEn,brn:p.brn||brn.value,dob:p.dob||dob.value,office:p.officeBn||p.officeEn,officeAddress:p.officeAddressBn||p.officeAddressEn,phone:p.phone,email:p.email,extra:(p.extra||[]).map(x=>({k:x[0],v:x[1]}))};
+    const v={nameBn:p.nameBn,nameEn:p.nameEn,fatherNameBn:p.fatherNameBn,fatherNameEn:p.fatherNameEn,motherNameBn:p.motherNameBn,motherNameEn:p.motherNameEn,brn:p.brn||brn.value,dob:p.dob||dob.value,office:p.officeBn||p.officeEn,officeAddress:p.officeAddressBn||p.officeAddressEn,phone:p.phone,email:p.email,sex:'',regDate:'',issueDate:'',fatherNatBn:'',fatherNatEn:'',motherNatBn:'',motherNatEn:'',birthPlaceBn:'',birthPlaceEn:'',permAddrBn:'',permAddrEn:'',extra:(p.extra||[]).map(x=>({k:x[0],v:x[1]}))};
     const fld=(l,k)=>h('label',{class:'f'},l,h('div',{class:'cp'},h('input',{value:v[k]||'',oninput:(e)=>{v[k]=e.target.value}}),h('button',{type:'button',class:'btn ghost sm icon-btn','aria-label':'কপি',onclick:()=>copy(v[k]||'')},ic('copy'))));
+    const fldE=(l,k,ph)=>h('label',{class:'f'},l,h('input',{value:v[k]||'',placeholder:ph||'',oninput:(e)=>{v[k]=e.target.value}}));
     const sec=(t,...f)=>h('div',{class:'psec'},h('div',{class:'psec-t'},t),h('div',{class:'grid g2'},f));
     res.replaceChildren(h('form',{class:'person',onsubmit:(e)=>e.preventDefault()},
       h('div',{class:'phead'},h('b',{class:'mono'},v.brn),h('span',{class:'badge ok'},'তথ্য পাওয়া গেছে'),h('span',{class:'sp'}),h('button',{class:'btn ghost sm',type:'button',onclick:()=>{res.replaceChildren();brn.value='';dob.value='';say('');getCaptcha()}},ic('refresh'),'নতুন সার্চ'),h('button',{class:'btn pri sm',type:'button',onclick:()=>printPerson(v)},ic('download'),'PDF ডাউনলোড')),
@@ -131,6 +133,9 @@ function lookupCard(L){
       sec('নিবন্ধন ও অফিস',fld('নিবন্ধন অফিস','office'),fld('অফিসের ঠিকানা','officeAddress'),fld('জন্ম নিবন্ধন নম্বর','brn'),fld('জন্ম তারিখ','dob')),
       sec('ব্যক্তিগত তথ্য',fld('নাম (বাংলা)','nameBn'),fld('নাম (ইংরেজি)','nameEn')),
       sec('পিতা-মাতার তথ্য',fld('পিতার নাম (বাংলা)','fatherNameBn'),fld('পিতার নাম (ইংরেজি)','fatherNameEn'),fld('মাতার নাম (বাংলা)','motherNameBn'),fld('মাতার নাম (ইংরেজি)','motherNameEn')),
+      sec('জাতীয়তা (ঐচ্ছিক — নিজে লিখুন)',fldE('পিতার জাতীয়তা (বাংলা)','fatherNatBn','যেমন: বাংলাদেশী'),fldE('পিতার জাতীয়তা (ইংরেজি)','fatherNatEn','e.g. Bangladeshi'),fldE('মাতার জাতীয়তা (বাংলা)','motherNatBn','যেমন: বাংলাদেশী'),fldE('মাতার জাতীয়তা (ইংরেজি)','motherNatEn','e.g. Bangladeshi')),
+      sec('জন্মস্থান ও স্থায়ী ঠিকানা (ঐচ্ছিক — নিজে লিখুন)',fldE('জন্মস্থান (বাংলা)','birthPlaceBn'),fldE('জন্মস্থান (ইংরেজি)','birthPlaceEn'),fldE('স্থায়ী ঠিকানা (বাংলা)','permAddrBn'),fldE('স্থায়ী ঠিকানা (ইংরেজি)','permAddrEn')),
+      sec('লিঙ্গ ও তারিখ (ঐচ্ছিক — জানা থাকলে নিজে দিন)',h('label',{class:'f'},'লিঙ্গ',h('select',{onchange:(e)=>{v.sex=e.target.value}},[['','নির্বাচন করুন'],['পুরুষ','পুরুষ'],['মহিলা','মহিলা'],['অন্যান্য','অন্যান্য']].map(o=>h('option',{value:o[0]},o[1])))),fldE('নিবন্ধনের তারিখ (DD/MM/YYYY)','regDate','DD/MM/YYYY'),fldE('ইস্যুর তারিখ (DD/MM/YYYY)','issueDate','DD/MM/YYYY')),
       v.extra.length?h('div',{class:'psec'},h('div',{class:'psec-t'},'সাইট থেকে পাওয়া অন্যান্য ফিল্ড'),h('div',{class:'grid g2'},v.extra.map(x=>h('label',{class:'f'},x.k,h('input',{value:x.v,oninput:(e)=>{x.v=e.target.value}}))))):'',
       (v.phone||v.email)?sec('যোগাযোগ',v.phone?fld('মোবাইল','phone'):'',v.email?fld('ইমেইল','email'):''):''));
   }
