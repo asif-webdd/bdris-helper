@@ -68,11 +68,17 @@ function heroArt(){
 }
 
 // তথ্য-সারাংশ PDF: ব্রাউজারের প্রিন্ট → "PDF হিসেবে সংরক্ষণ"। সরকারি সনদের নকশা নয়; স্পষ্টভাবে "তথ্য সারাংশ" লেখা।
-function printPerson(p,brn,dob){
-  const rows=[['নাম (বাংলা)',p.nameBn],['নাম (ইংরেজি)',p.nameEn],['পিতার নাম (বাংলা)',p.fatherNameBn],['পিতার নাম (ইংরেজি)',p.fatherNameEn],['মাতার নাম (বাংলা)',p.motherNameBn],['মাতার নাম (ইংরেজি)',p.motherNameEn],['জন্ম নিবন্ধন নম্বর',p.brn||brn],['জন্ম তারিখ',p.dob||dob],['নিবন্ধন অফিস',p.officeBn||p.officeEn],['অফিসের ঠিকানা',p.officeAddressBn||p.officeAddressEn],['মোবাইল',p.phone],['ইমেইল',p.email]].filter(r=>r[1]);
+function printPerson(v){
+  const T=(x)=>String(x||'').trim()||'—';
+  const pair=(l,bn,en)=>h('tr',null,h('th',null,l),h('td',null,T(v[bn])),h('td',null,T(v[en])));
+  const one=(l,k)=>T(v[k])==='—'?'':h('tr',null,h('th',null,l),h('td',{colspan:2},T(v[k])));
   document.getElementById('printSheet')?.remove();
-  const sh=h('div',{id:'printSheet'},h('div',{class:'ps-h'},h('img',{src:'/assets/logo.png',alt:''}),h('div',null,h('b',null,'BDRIS Helper'),h('div',null,'ব্যক্তির তথ্য সারাংশ'))),
-    h('table',null,rows.map(r=>h('tr',null,h('th',null,r[0]),h('td',null,r[1])))),
+  const sh=h('div',{id:'printSheet'},
+    h('div',{class:'ps-h'},h('img',{src:'/assets/logo.png',alt:''}),h('div',null,h('b',null,'BDRIS Helper'),h('div',null,'ব্যক্তির তথ্য সারাংশ'))),
+    h('div',{class:'ps-meta'},h('div',null,h('small',null,'জন্ম নিবন্ধন নম্বর'),h('b',null,T(v.brn))),h('div',{class:'r'},h('small',null,'জন্ম তারিখ'),h('b',null,T(v.dob)))),
+    h('table',{class:'ps-t'},h('thead',null,h('tr',null,h('th',null,'বিবরণ'),h('th',null,'বাংলা'),h('th',null,'ইংরেজি'))),
+      h('tbody',null,pair('নাম','nameBn','nameEn'),pair('পিতার নাম','fatherNameBn','fatherNameEn'),pair('মাতার নাম','motherNameBn','motherNameEn'),
+        one('নিবন্ধন অফিস','office'),one('অফিসের ঠিকানা','officeAddress'),one('মোবাইল','phone'),one('ইমেইল','email'))),
     h('div',{class:'ps-f'},'এটি BDRIS Helper-এর তৈরি তথ্য সারাংশ — সরকারি জন্ম নিবন্ধন সনদ নয় এবং সনদের বিকল্প হিসেবে ব্যবহারযোগ্য নয়। তৈরির সময়: '+new Date().toLocaleString('bn-BD')));
   document.body.appendChild(sh);
   const clean=()=>{sh.remove();window.removeEventListener('afterprint',clean)};window.addEventListener('afterprint',clean);
@@ -113,10 +119,11 @@ function lookupCard(L){
   }
   searchBtn.onclick=()=>{res.replaceChildren();if(!/^\d{17}$/.test(brn.value))return say('জন্ম নিবন্ধন নম্বর ১৭ সংখ্যার হতে হবে');if(!/^\d{2}\/\d{2}\/\d{4}$/.test(dob.value))return say('জন্ম তারিখ DD/MM/YYYY আকারে দিন');getCaptcha()};
   function showPerson(p){
-    const fld=(l,v)=>h('label',{class:'f'},l,h('div',{class:'cp'},h('input',{readonly:true,value:v||''}),h('button',{type:'button',class:'btn ghost sm icon-btn','aria-label':'কপি',onclick:()=>copy(v||'')},ic('copy'))));
-    res.replaceChildren(h('form',{class:'person',onsubmit:(e)=>e.preventDefault()},h('div',{class:'okm'},'তথ্য পাওয়া গেছে'),
-      h('div',{class:'grid g2'},fld('নাম (বাংলা)',p.nameBn),fld('নাম (ইংরেজি)',p.nameEn),fld('পিতার নাম (বাংলা)',p.fatherNameBn),fld('পিতার নাম (ইংরেজি)',p.fatherNameEn),fld('মাতার নাম (বাংলা)',p.motherNameBn),fld('মাতার নাম (ইংরেজি)',p.motherNameEn),fld('জন্ম নিবন্ধন নম্বর',p.brn||brn.value),fld('জন্ম তারিখ',p.dob||dob.value),fld('নিবন্ধন অফিস',p.officeBn||p.officeEn),fld('অফিসের ঠিকানা',p.officeAddressBn||p.officeAddressEn),p.phone?fld('মোবাইল',p.phone):'',p.email?fld('ইমেইল',p.email):''),
-      h('div',{class:'row'},h('button',{class:'btn pri',type:'button',onclick:()=>printPerson(p,brn.value,dob.value)},ic('download'),'PDF ডাউনলোড'),h('button',{class:'btn',type:'button',onclick:()=>{res.replaceChildren();brn.value='';dob.value='';say('')}},ic('refresh'),'নতুন সার্চ'))));
+    const v={nameBn:p.nameBn,nameEn:p.nameEn,fatherNameBn:p.fatherNameBn,fatherNameEn:p.fatherNameEn,motherNameBn:p.motherNameBn,motherNameEn:p.motherNameEn,brn:p.brn||brn.value,dob:p.dob||dob.value,office:p.officeBn||p.officeEn,officeAddress:p.officeAddressBn||p.officeAddressEn,phone:p.phone,email:p.email};
+    const fld=(l,k)=>h('label',{class:'f'},l,h('div',{class:'cp'},h('input',{value:v[k]||'',oninput:(e)=>{v[k]=e.target.value}}),h('button',{type:'button',class:'btn ghost sm icon-btn','aria-label':'কপি',onclick:()=>copy(v[k]||'')},ic('copy'))));
+    res.replaceChildren(h('form',{class:'person',onsubmit:(e)=>e.preventDefault()},h('div',{class:'okm'},'তথ্য পাওয়া গেছে — প্রয়োজনে ঘরগুলো এডিট করতে পারবেন; PDF-এ এডিট করা তথ্যই আসবে'),
+      h('div',{class:'grid g2'},fld('নাম (বাংলা)','nameBn'),fld('নাম (ইংরেজি)','nameEn'),fld('পিতার নাম (বাংলা)','fatherNameBn'),fld('পিতার নাম (ইংরেজি)','fatherNameEn'),fld('মাতার নাম (বাংলা)','motherNameBn'),fld('মাতার নাম (ইংরেজি)','motherNameEn'),fld('জন্ম নিবন্ধন নম্বর','brn'),fld('জন্ম তারিখ','dob'),fld('নিবন্ধন অফিস','office'),fld('অফিসের ঠিকানা','officeAddress'),fld('মোবাইল','phone'),fld('ইমেইল','email')),
+      h('div',{class:'row'},h('button',{class:'btn pri',type:'button',onclick:()=>printPerson(v)},ic('download'),'PDF ডাউনলোড'),h('button',{class:'btn',type:'button',onclick:()=>{res.replaceChildren();brn.value='';dob.value='';say('')}},ic('refresh'),'নতুন সার্চ'))));
   }
   card.append(title,h('div',{class:'muted small',style:'margin-bottom:12px'},'সরকারি সাইটের ক্যাপচা ছবি এখানে আসবে; আপনি নিজে টাইপ করবেন। ব্যক্তির তথ্য আমরা সংরক্ষণ করি না।'),
     h('div',{class:'grid g2'},h('label',{class:'f'},'জন্ম নিবন্ধন নম্বর',brn),h('label',{class:'f'},'জন্ম তারিখ',dob)),searchBtn,h('div',{style:'margin-top:12px'},msg,capBox,res));
