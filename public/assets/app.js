@@ -95,38 +95,46 @@ function lookupCard(L){
     card.append(title,h('div',{class:'lock'},ic('lock'),h('div',null,h('div',{class:'muted small'},msg),why==='need_package'&&pk?h('div',{style:'margin-top:10px'},h('button',{class:'btn pri sm',onclick:()=>buy(pk)},pk.name+' প্যাকেজ কিনুন — '+money(pk.price))):'')));
     return card;
   }
-  const msg=h('div'),res=h('div'),capBox=h('div');
+  const msg=h('div'),res=h('div');
   const brn=h('input',{inputmode:'numeric',maxlength:17,placeholder:'১৭ সংখ্যার নম্বর',autocomplete:'off'}),dob=h('input',{inputmode:'numeric',placeholder:'DD/MM/YYYY',maxlength:10,autocomplete:'off'});
   dob.oninput=()=>{let v=dob.value.replace(/\D/g,'').slice(0,8);if(v.length>4)v=v.slice(0,2)+'/'+v.slice(2,4)+'/'+v.slice(4);else if(v.length>2)v=v.slice(0,2)+'/'+v.slice(2);dob.value=v};
   brn.oninput=()=>{brn.value=brn.value.replace(/\D/g,'').slice(0,17)};
   let sid='';
-  const searchBtn=h('button',{class:'btn pri',type:'button'},ic('search'),'সার্চ');
+  const capImg=h('div',{class:'capimg-box'},h('span',{class:'muted small'},'ক্যাপচা আসছে…'));
+  const capIn=h('input',{placeholder:'ছবিতে যা দেখছেন লিখুন',autocomplete:'off',autocapitalize:'off'});
+  const loadBtn=h('button',{class:'btn pri',type:'submit'},ic('download'),'Load Data');
   const say=(t,c)=>msg.replaceChildren(t?h('div',{class:c||'err'},t):'');
   async function getCaptcha(){
-    say('');capBox.replaceChildren(h('div',{class:'muted small'},'সরকারি সাইট থেকে ক্যাপচা আনা হচ্ছে…'));searchBtn.disabled=true;
-    try{
-      const r=await api('/api/lookup/start',{method:'POST',body:{}});sid=r.sid;
-      const inp=h('input',{placeholder:'ছবিতে যা দেখছেন লিখুন',autocomplete:'off',autocapitalize:'off'});
-      const go2=h('button',{class:'btn pri',type:'submit'},ic('download'),'Get data');
-      capBox.replaceChildren(h('form',{novalidate:true,class:'capf',onsubmit:async(e)=>{e.preventDefault();if(!inp.value.trim())return say('ক্যাপচা লিখুন');go2.disabled=true;say('');
-        try{const d=await api('/api/lookup/search',{method:'POST',body:{sid,ubrn:brn.value,dob:dob.value,captcha:inp.value}});sid='';capBox.replaceChildren();showPerson(d.person)}
-        catch(er){say(er.message);if(er.status!==400)getCaptcha();else go2.disabled=false}}},
-        h('div',{class:'capimg'},h('img',{src:r.captcha,alt:'captcha'}),h('button',{type:'button',class:'btn ghost sm',onclick:getCaptcha},ic('refresh'),'নতুন ক্যাপচা')),
-        h('label',{class:'f'},'ক্যাপচা',inp),go2));
-      inp.focus();
-    }catch(er){capBox.replaceChildren();say(er.message)}
-    searchBtn.disabled=false;
+    sid='';capIn.value='';capImg.replaceChildren(h('span',{class:'muted small'},'ক্যাপচা আসছে…'));
+    try{const r=await api('/api/lookup/start',{method:'POST',body:{}});sid=r.sid;capImg.replaceChildren(h('img',{src:r.captcha,alt:'captcha'}))}
+    catch(er){capImg.replaceChildren(h('span',{class:'muted small'},'ক্যাপচা আনা যায়নি'));say(er.message)}
   }
-  searchBtn.onclick=()=>{res.replaceChildren();if(!/^\d{17}$/.test(brn.value))return say('জন্ম নিবন্ধন নম্বর ১৭ সংখ্যার হতে হবে');if(!/^\d{2}\/\d{2}\/\d{4}$/.test(dob.value))return say('জন্ম তারিখ DD/MM/YYYY আকারে দিন');getCaptcha()};
+  const form=h('form',{novalidate:true,onsubmit:async(e)=>{e.preventDefault();say('');
+    if(!/^\d{17}$/.test(brn.value))return say('জন্ম নিবন্ধন নম্বর ১৭ সংখ্যার হতে হবে');
+    if(!/^\d{2}\/\d{2}\/\d{4}$/.test(dob.value))return say('জন্ম তারিখ DD/MM/YYYY আকারে দিন');
+    if(!capIn.value.trim())return say('ছবির ক্যাপচা নিজে লিখুন');
+    if(!sid)await getCaptcha();if(!sid)return;
+    loadBtn.disabled=true;
+    try{const d=await api('/api/lookup/search',{method:'POST',body:{sid,ubrn:brn.value,dob:dob.value,captcha:capIn.value}});sid='';showPerson(d.person)}
+    catch(er){say(er.message);if(er.status!==400)getCaptcha()}
+    loadBtn.disabled=false}},
+    h('div',{class:'grid g2'},h('label',{class:'f'},'জন্ম নিবন্ধন নম্বর (BRN)',brn),h('label',{class:'f'},'জন্ম তারিখ (DOB)',dob)),
+    h('div',{class:'caprow'},h('div',null,h('div',{class:'row',style:'margin-bottom:6px'},h('span',{class:'muted small',style:'font-weight:600'},'সিকিউরিটি ক্যাপচা'),h('span',{class:'sp'}),h('button',{type:'button',class:'btn ghost sm',onclick:getCaptcha},ic('refresh'),'রিলোড')),capImg),
+      h('label',{class:'f capin'},'ক্যাপচা টেক্সট (নিজে লিখুন)',capIn),loadBtn));
   function showPerson(p){
     const v={nameBn:p.nameBn,nameEn:p.nameEn,fatherNameBn:p.fatherNameBn,fatherNameEn:p.fatherNameEn,motherNameBn:p.motherNameBn,motherNameEn:p.motherNameEn,brn:p.brn||brn.value,dob:p.dob||dob.value,office:p.officeBn||p.officeEn,officeAddress:p.officeAddressBn||p.officeAddressEn,phone:p.phone,email:p.email};
     const fld=(l,k)=>h('label',{class:'f'},l,h('div',{class:'cp'},h('input',{value:v[k]||'',oninput:(e)=>{v[k]=e.target.value}}),h('button',{type:'button',class:'btn ghost sm icon-btn','aria-label':'কপি',onclick:()=>copy(v[k]||'')},ic('copy'))));
-    res.replaceChildren(h('form',{class:'person',onsubmit:(e)=>e.preventDefault()},h('div',{class:'okm'},'তথ্য পাওয়া গেছে — প্রয়োজনে ঘরগুলো এডিট করতে পারবেন; PDF-এ এডিট করা তথ্যই আসবে'),
-      h('div',{class:'grid g2'},fld('নাম (বাংলা)','nameBn'),fld('নাম (ইংরেজি)','nameEn'),fld('পিতার নাম (বাংলা)','fatherNameBn'),fld('পিতার নাম (ইংরেজি)','fatherNameEn'),fld('মাতার নাম (বাংলা)','motherNameBn'),fld('মাতার নাম (ইংরেজি)','motherNameEn'),fld('জন্ম নিবন্ধন নম্বর','brn'),fld('জন্ম তারিখ','dob'),fld('নিবন্ধন অফিস','office'),fld('অফিসের ঠিকানা','officeAddress'),fld('মোবাইল','phone'),fld('ইমেইল','email')),
-      h('div',{class:'row'},h('button',{class:'btn pri',type:'button',onclick:()=>printPerson(v)},ic('download'),'PDF ডাউনলোড'),h('button',{class:'btn',type:'button',onclick:()=>{res.replaceChildren();brn.value='';dob.value='';say('')}},ic('refresh'),'নতুন সার্চ'))));
+    const sec=(t,...f)=>h('div',{class:'psec'},h('div',{class:'psec-t'},t),h('div',{class:'grid g2'},f));
+    res.replaceChildren(h('form',{class:'person',onsubmit:(e)=>e.preventDefault()},
+      h('div',{class:'phead'},h('b',{class:'mono'},v.brn),h('span',{class:'badge ok'},'তথ্য পাওয়া গেছে'),h('span',{class:'sp'}),h('button',{class:'btn ghost sm',type:'button',onclick:()=>{res.replaceChildren();brn.value='';dob.value='';say('');getCaptcha()}},ic('refresh'),'নতুন সার্চ'),h('button',{class:'btn pri sm',type:'button',onclick:()=>printPerson(v)},ic('download'),'PDF ডাউনলোড')),
+      h('div',{class:'muted small'},'ঘরগুলো এডিট করা যায়; PDF-এ এডিট করা তথ্যই যাবে।'),
+      sec('নিবন্ধন ও অফিস',fld('নিবন্ধন অফিস','office'),fld('অফিসের ঠিকানা','officeAddress'),fld('জন্ম নিবন্ধন নম্বর','brn'),fld('জন্ম তারিখ','dob')),
+      sec('ব্যক্তিগত তথ্য',fld('নাম (বাংলা)','nameBn'),fld('নাম (ইংরেজি)','nameEn')),
+      sec('পিতা-মাতার তথ্য',fld('পিতার নাম (বাংলা)','fatherNameBn'),fld('পিতার নাম (ইংরেজি)','fatherNameEn'),fld('মাতার নাম (বাংলা)','motherNameBn'),fld('মাতার নাম (ইংরেজি)','motherNameEn')),
+      (v.phone||v.email)?sec('যোগাযোগ',v.phone?fld('মোবাইল','phone'):'',v.email?fld('ইমেইল','email'):''):''));
   }
-  card.append(title,h('div',{class:'muted small',style:'margin-bottom:12px'},'সরকারি সাইটের ক্যাপচা ছবি এখানে আসবে; আপনি নিজে টাইপ করবেন। ব্যক্তির তথ্য আমরা সংরক্ষণ করি না।'),
-    h('div',{class:'grid g2'},h('label',{class:'f'},'জন্ম নিবন্ধন নম্বর',brn),h('label',{class:'f'},'জন্ম তারিখ',dob)),searchBtn,h('div',{style:'margin-top:12px'},msg,capBox,res));
+  card.append(title,h('div',{class:'muted small',style:'margin-bottom:12px'},'সরকারি সাইটের ক্যাপচা ছবি এখানে নিজে থেকেই আসে; আপনি নিজে টাইপ করবেন। ব্যক্তির তথ্য আমরা সংরক্ষণ করি না।'),form,h('div',{style:'margin-top:12px'},msg,res));
+  getCaptcha();
   return card;
 }
 
