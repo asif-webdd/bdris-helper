@@ -120,3 +120,10 @@ body.locked header, body.locked main, body.locked #toast { display: none; }
 /* সংশোধনী: "যোগ" হলে ঘরের বর্ডার সবুজ, বাটন সবুজ ব্যাকগ্রাউন্ড + সাদা লেখা */
 .cprow.added input,.cprow.added select,.cprow.added textarea{border-color:#1a9a5a!important;box-shadow:0 0 0 2px rgba(26,154,90,.18)}
 .cprow.added>button,.cprow.added button.sec{background:#1a9a5a!important;color:#fff!important;border-color:#1a9a5a!important}
+
+/* সংশোধিত তথ্য সারির ফাঁক; মোবাইল ঘর সরু, ওটিপি বাটন এক লাইনে */
+.cprow{margin-bottom:10px}
+.cprow .f + .f{margin-top:0}
+.cprow button.sec.sm{white-space:nowrap;flex:0 0 auto}
+.cprow input[type=tel]{min-width:0;width:100%;max-width:150px}
+.fxrows>*{margin-bottom:10px}

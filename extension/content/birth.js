@@ -146,7 +146,10 @@
       }
       const a = app.applicant || {};
       for (const [id, val] of [['applicantBrn', a.brn], ['applicantDob', a.dob], ['applicantName', a.name ? String(a.name).toUpperCase() : a.name]]) {
-        if (val) R(rep, id, BH.setText($(id), val), $(id) ? '' : 'ফিল্ড নেই');
+        if (!val) continue;
+        const el = $(id);
+        if (el && (el.readOnly || el.disabled)) continue;   // সাইট নিজেই ভরা/লক করা ঘর — ব্যর্থ নয়
+        R(rep, id, BH.setText(el, val), el ? '' : 'ফিল্ড নেই');
       }
     }
 

@@ -21,12 +21,12 @@
     });
     return miss;
   }
-  async function autoNext() {
+  async function autoNext(o = {}) {
     const log = [];
     for (let i = 0; i < 6; i++) {
       const fs = document.querySelector('form.multi-step-form fieldset.active');
       if (!fs || sameAddrOn() || BH.noAuto) break;
-      if (fs.querySelector('input[type=file]')) break;           // ফাইল-আপলোড ধাপ: নিজে এগোয় না
+      if (!o.upload && fs.querySelector('input[type=file]')) break;   // ফাইল-আপলোড ধাপ: ফাইল সংযুক্তির আগে এগোয় না
       const nb = fs.querySelector('.next-btn');
       if (!nb || !vis(nb)) break;                                // শেষ ধাপ: সাবমিট ব্যবহারকারীর
       if (stepMissing(fs).length) break;
@@ -41,8 +41,23 @@
     return log;
   }
   BH.autoNext = autoNext;
+  // ফাইল সংযুক্ত + আপলোড "স্টার্ট" শেষ হলে (সব সারি আপলোড সম্পন্ন) পরের ধাপে যায়
+  async function afterUpload(started) {
+    const st = (await chrome.storage.local.get('settings')).settings || {};
+    if (st.autoNext === false || !started) return [];
+    const t0 = Date.now();
+    while (Date.now() - t0 < 120000) {
+      await new Promise((r) => setTimeout(r, 800));
+      const pend = document.querySelectorAll('tr.template-upload').length, done = document.querySelectorAll('tr.template-download').length;
+      if (!pend && done >= 1) break;
+    }
+    if (document.querySelectorAll('tr.template-upload').length) return [];   // আপলোড শেষ হয়নি/আটকে — নিজে এগোয় না
+    await new Promise((r) => setTimeout(r, 600));
+    return autoNext({ upload: true });
+  }
   async function handle(m) {
     const r = await handle0(m);
+    if (m.type === 'attach' && r && r.ok !== false && r.started) { afterUpload(r.started).catch(() => {}); r.autoNext = 'আপলোড শেষে পরের ধাপে যাবে'; }
     try {
       if (AUTO_TYPES.has(m.type) && r && r.ok !== false && !m.noAuto) {
         const st = (await chrome.storage.local.get('settings')).settings || {};

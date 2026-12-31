@@ -145,7 +145,7 @@ const SLOTS = [
   { role: 'mother', title: '৩. মাতার তথ্য', hint: 'মাতার NID / জন্ম নিবন্ধন। ', own: (p) => /^mother\./.test(p.path) },
 ];
 const RANK = { father: 0, mother: 1, child: 2 };
-const ADDR_FIELDS = [['division', 'বিভাগ'], ['district', 'জেলা'], ['upazila', 'সিটি কর্পোরেশন, ক্যান্টনমেন্ট/উপজেলা'], ['union', 'পৌরসভা/ইউনিয়ন'], ['ward', 'ওয়ার্ড'], ['postOfcBn', 'ডাকঘর (বাংলায়)'], ['postOfcEn', 'ডাকঘর (ইংরেজি)'], ['villageBn', 'গ্রাম/পাড়া/মহল্লা (বাংলায়)'], ['villageEn', 'গ্রাম/পাড়া/মহল্লা (ইংরেজি)'], ['houseBn', 'বাসা ও সড়ক (নাম, নম্বর)'], ['houseEn', 'বাসা ও সড়ক (নাম, নম্বর) (ইংরেজি)']];
+const ADDR_FIELDS = [['division', 'বিভাগ'], ['district', 'জেলা'], ['upazila', 'সিটি কর্পোরেশন, ক্যান্টনমেন্ট/উপজেলা'], ['union', 'পৌরসভা/ইউনিয়ন'], ['ward', 'ওয়ার্ড'], ['postOfcBn', 'ডাকঘর (বাংলায়)'], ['postOfcEn', 'ডাকঘর (ইংরেজি)'], ['villageBn', 'গ্রাম/পাড়া/মহল্লা (বাংলায়)'], ['villageEn', 'গ্রাম/পাড়া/মহল্লা (ইংরেজি)'], ['houseBn', 'বাসা ও সড়ক (নাম, নম্বর) (বাংলায়)'], ['houseEn', 'বাসা ও সড়ক (নাম, নম্বর) (ইংরেজি)']];
 const ADDR_ALL = [...ADDR_FIELDS, ['postCode', 'পোস্টকোড']];   // পোস্টকোড ঘর দেখানো হয় না; ফাইল থেকে এলে ডাকঘরের সাথে জুড়ে যায়
 const splitName = (n) => { const p = String(n || '').trim().split(/\s+/).filter(Boolean); return p.length > 1 ? [p.slice(0, -1).join(' '), p[p.length - 1]] : [p[0] || '', '']; };
 const up = (x) => String(x || '').toUpperCase();
@@ -385,6 +385,6 @@ export function viewNew(v) {
       onFillAll: fillAll, onFillContact: () => fill(['contact']), onFill: () => fill(['applicant', 'contact']), onFromMain: () => fromFix('applicant') }),
 
     state.report.length ? card('ফলাফল', repList(state.report)) : null,
-    h('button', { class: 'dan full', onclick: () => { const nd = blankDraft(); for (const k of Object.keys(d)) delete d[k]; Object.assign(d, nd); state.rd = null; state.verify = null; persist(); state.report = []; state.render(); } }, '⟲ সব খালি'),
+    h('button', { class: 'dan full', onclick: async () => { await S.docsClear('new'); const nd = blankDraft(); for (const k of Object.keys(d)) delete d[k]; Object.assign(d, nd); state.rd = null; state.verify = null; persist(); state.report = []; state.render(); } }, '⟲ সব খালি'),
     footer());
 }

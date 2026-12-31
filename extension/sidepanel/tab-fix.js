@@ -86,7 +86,7 @@ function geoCard() {
   const a = gs.a; S.mergePost(a);
   const key = [...gs.keys][0] || 'birth';
   geoSync(gs.g, a, key, !gs.keys.size);
-  const rest = [['postOfcBn', 'ডাকঘর (বাংলায়)'], ['postOfcEn', 'ডাকঘর (ইংরেজি)'], ['villageBn', 'গ্রাম/পাড়া/মহল্লা (বাংলায়)'], ['villageEn', 'গ্রাম/পাড়া/মহল্লা (ইংরেজি)'], ['houseBn', 'বাসা ও সড়ক (নাম, নম্বর)'], ['houseEn', 'বাসা ও সড়ক (নাম, নম্বর) (ইংরেজি)']];
+  const rest = [['postOfcBn', 'ডাকঘর (বাংলায়)'], ['postOfcEn', 'ডাকঘর (ইংরেজি)'], ['villageBn', 'গ্রাম/পাড়া/মহল্লা (বাংলায়)'], ['villageEn', 'গ্রাম/পাড়া/মহল্লা (ইংরেজি)'], ['houseBn', 'বাসা ও সড়ক (নাম, নম্বর) (বাংলায়)'], ['houseEn', 'বাসা ও সড়ক (নাম, নম্বর) (ইংরেজি)']];
   return card('ঠিকানা (ড্রপডাউন থেকে বাছুন)',
     h('div', { class: 'tgcol' }, GEO_TARGETS.map(([k, t]) => [
       h('label', { class: 'chk' },
@@ -129,7 +129,7 @@ function deathGeoCard() {
   const gs = state.dxGeo = state.dxGeo || { g: newGeo(), a: {}, keys: new Set(['death']) };
   const a = gs.a; S.mergePost(a);
   geoSync(gs.g, a, [...gs.keys][0] || 'death', true);
-  const rest = [['postOfcBn', 'ডাকঘর (বাংলায়)'], ['postOfcEn', 'ডাকঘর (ইংরেজি)'], ['villageBn', 'গ্রাম/পাড়া/মহল্লা (বাংলায়)'], ['villageEn', 'গ্রাম/পাড়া/মহল্লা (ইংরেজি)'], ['houseBn', 'বাসা ও সড়ক (নাম, নম্বর)'], ['houseEn', 'বাসা ও সড়ক (নাম, নম্বর) (ইংরেজি)']];
+  const rest = [['postOfcBn', 'ডাকঘর (বাংলায়)'], ['postOfcEn', 'ডাকঘর (ইংরেজি)'], ['villageBn', 'গ্রাম/পাড়া/মহল্লা (বাংলায়)'], ['villageEn', 'গ্রাম/পাড়া/মহল্লা (ইংরেজি)'], ['houseBn', 'বাসা ও সড়ক (নাম, নম্বর) (বাংলায়)'], ['houseEn', 'বাসা ও সড়ক (নাম, নম্বর) (ইংরেজি)']];
   return card('মৃত্যু স্থানের বিবরণ / মৃত্যুর সময় বসবাসের ঠিকানা',
     h('div', { class: 'tgcol' }, DGEO_TARGETS.map(([k, t]) => [
       h('label', { class: 'chk' }, h('input', { type: 'checkbox', checked: gs.keys.has(k), onchange: (e) => {
@@ -444,7 +444,7 @@ export function viewFix(v) {
 
     state.report.length ? card('ফলাফল', repList(state.report)) : null,
     card(null, dumpBtn()),
-    h('button', { class: 'dan full', onclick: () => { state.fx = { brn: '', dob: '', vals: {}, pick: {}, reason: '', relation: 'OTHERS', phone: '', email: '', orig: {} }; state.fxGeo = null; state.fxCam = ''; state.report = []; state.render(); } }, '⟲ সব খালি'),
+    h('button', { class: 'dan full', onclick: async () => { await S.docsClear('fix'); state.fx = { brn: '', dob: '', vals: {}, pick: {}, reason: '', relation: 'OTHERS', phone: '', email: '', orig: {} }; state.fxGeo = null; state.fxCam = ''; state.report = []; state.render(); } }, '⟲ সব খালি'),
     footer());
 }
 
@@ -584,6 +584,6 @@ export function viewDeath(v) {
 
     h('button', { class: 'full', onclick: (e) => busy(e.target, () => dAll()) }, '▶ সব তথ্য একসাথে বসান (বিবরণ, ঠিকানা, আবেদনকারী)'),
     state.report.length ? card('ফলাফল', repList(state.report)) : null,
-    h('button', { class: 'dan full', onclick: () => { state.dx = {}; state.dxGeo = null; state.report = []; state.render(); } }, '⟲ সব খালি'),
+    h('button', { class: 'dan full', onclick: async () => { await S.docsClear('death'); state.dx = {}; state.dxGeo = null; state.report = []; state.render(); } }, '⟲ সব খালি'),
     footer());
 }

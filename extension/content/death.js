@@ -16,7 +16,7 @@
   D.fill = async (d, sections, opts = {}) => {
     const rep = [], delay = opts.delay || 0, secs = sections === 'all' ? ['person', 'applicant'] : [].concat(sections);
     if (!D.isForm()) return [{ k: 'form', ok: false, msg: 'এটি মৃত্যু নিবন্ধন আবেদন ফর্ম নয়' }];
-    const txt = async (id, v) => { if (v) R(rep, id, setDate($(id), v), $(id) ? '' : 'ফিল্ড নেই'); if (delay) await BH.sleep(delay); };
+    const txt = async (id, v) => { if (v && $(id) && ($(id).readOnly || $(id).disabled)) return; if (v) R(rep, id, setDate($(id), v), $(id) ? '' : 'ফিল্ড নেই'); if (delay) await BH.sleep(delay); };
 
     if (secs.includes('person')) {
       if (d.deathDate) { R(rep, 'personDeathDate', setDate($('personDeathDate'), d.deathDate), $('personDeathDate') ? '' : 'ফিল্ড নেই'); if (delay) await BH.sleep(delay); }

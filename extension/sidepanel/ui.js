@@ -217,7 +217,7 @@ export function card(title, ...kids) {
   const label = typeof title === 'string' ? title : (title.textContent || '');
   const key = state.tab + '|' + label;
   const saved = accGet()[key];
-  const open = saved === 1 || (saved === undefined && /^ফলাফল/.test(label));
+  const open = saved === 1;
   const sec = h('section', { class: 'card fold' + (open ? ' open' : '') + (saved === undefined ? ' auto' : '') });
   sec.dataset.k = key;
   const head = h('button', { type: 'button', class: 'ct acc-h', 'aria-expanded': String(open) }, h('span', { class: 'chev' }, '▸'), h('span', { class: 'at' }, title));
