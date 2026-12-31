@@ -69,7 +69,7 @@ async function search(sid, ubrn, dob, captcha) {
   if (!/^\d{2}\/\d{2}\/\d{4}$/.test(dob)) throw fail(400, 'জন্ম তারিখ DD/MM/YYYY আকারে দিন');
   if (!captcha || captcha.length > 20) throw fail(400, 'ক্যাপচা লিখুন');
   s.exp = Date.now() + TTL;
-  const form = new URLSearchParams({ draw: '1', start: '0', length: '10', 'search[value]': '', 'search[regex]': 'false', officeAddressType: ubrn.slice(4, 7) === '000' ? 'MISSION' : 'BANGLADESH', ubrn, personBirthDate: dob, captchaAns: captcha, _csrf: s.csrf }).toString();
+  const form = new URLSearchParams({ draw: '1', 'order[0][column]': '0', 'order[0][dir]': 'asc', 'order[0][name]': '', start: '0', length: '-1', 'search[value]': '', 'search[regex]': 'false', officeAddressType: ubrn.slice(4, 7) === '000' ? 'MISSION' : 'BANGLADESH', ubrn, personBirthDate: dob, captchaAns: captcha }).toString();
   let r;
   try {
     r = await req('POST', BASE() + '/api/br/search-by-ubrn-and-dob', { jar: s.jar, body: form, headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8', Accept: 'application/json, text/javascript, */*; q=0.01', 'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-TOKEN': s.csrf, Origin: BASE(), Referer: BASE() + '/br/correction' } });
