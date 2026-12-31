@@ -6,6 +6,7 @@ const https = require('https');
 const crypto = require('crypto');
 
 const BASE = () => (process.env.BDRIS_BASE || 'https://bdris.gov.bd').replace(/\/$/, '');
+const BROWSER = { Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8', 'Accept-Encoding': 'identity', 'Upgrade-Insecure-Requests': '1', 'Sec-Fetch-Dest': 'document', 'Sec-Fetch-Mode': 'navigate', 'Sec-Fetch-Site': 'none', 'Sec-Fetch-User': '?1', 'Sec-Ch-Ua': '"Chromium";v="124", "Google Chrome";v="124", "Not-A.Brand";v="99"', 'Sec-Ch-Ua-Mobile': '?0', 'Sec-Ch-Ua-Platform': '"Windows"', 'Cache-Control': 'max-age=0' };
 const TTL = 8 * 60 * 1000, MAX = 400, UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36';
 const sess = new Map();
 const sweep = () => { const n = Date.now(); for (const [k, v] of sess) if (v.exp < n) sess.delete(k); };
@@ -41,9 +42,14 @@ async function start() {
   sweep(); if (sess.size >= MAX) throw fail(503, 'এখন অনেক অনুরোধ চলছে — কিছুক্ষণ পরে চেষ্টা করুন');
   const jar = { c: new Map() };
   let r;
-  try { r = await req('GET', BASE() + '/br/correction', { jar, headers: { Accept: 'text/html,application/xhtml+xml' } }); }
-  catch { throw fail(502, 'সরকারি সাইটে সংযোগ করা যাচ্ছে না — একটু পরে আবার চেষ্টা করুন'); }
-  if (r.status !== 200) throw fail(502, 'সরকারি সাইট সাড়া দিচ্ছে না (' + r.status + ')');
+  try {
+    await req('GET', BASE() + '/', { jar, headers: BROWSER }).catch(() => null);   // প্রথমে হোম পেজ: সাইটের নিরাপত্তা-কুকি নেওয়া
+    r = await req('GET', BASE() + '/br/correction', { jar, headers: { ...BROWSER, 'Sec-Fetch-Site': 'same-origin', Referer: BASE() + '/' } });
+  } catch (e) { console.error('[lookup] সংযোগ ব্যর্থ:', e.code || e.message); throw fail(502, 'সরকারি সাইটে সংযোগ করা যাচ্ছে না — একটু পরে আবার চেষ্টা করুন'); }
+  if (r.status !== 200) {
+    console.error('[lookup] bdris GET /br/correction →', r.status, '| server:', r.headers.server || '-', '| body:', String(r.text).replace(/\s+/g, ' ').slice(0, 160));
+    throw fail(502, r.status === 403 ? 'সরকারি সাইট এই সার্ভারের সংযোগ আটকে দিচ্ছে (403) — সার্ভারের IP ব্লক হতে পারে' : 'সরকারি সাইট সাড়া দিচ্ছে না (' + r.status + ')');
+  }
   const csrf = (/<meta\s+name=["']_csrf["']\s+content=["']([^"']+)["']/i.exec(r.text) || [])[1];
   const cap = (/<img[^>]*id=["']captcha["'][^>]*src=["'](data:image\/[a-z]+;base64,[A-Za-z0-9+/=]+)["']/i.exec(r.text) || /<img[^>]*src=["'](data:image\/[a-z]+;base64,[A-Za-z0-9+/=]+)["'][^>]*id=["']captcha["']/i.exec(r.text) || [])[1];
   if (!csrf || !cap) throw fail(502, 'সরকারি পেজ থেকে ক্যাপচা পাওয়া যায়নি — পেজের কাঠামো বদলে থাকতে পারে');
