@@ -66,7 +66,7 @@ function person(row) {
     motherNameBn: cl(row.motherNameBn), motherNameEn: cl(row.motherNameEn), brn: cl(row.birthRegisterId), dob: cl(row.personDob),
     officeBn: cl(row.registrationOfficeNameBn), officeEn: cl(row.registrationOfficeNameEn), officeAddressBn: cl(row.officeAddressBn), officeAddressEn: cl(row.officeAddressEn),
     phone: cl(row.phone), email: cl(row.email),
-    extra: Object.entries(row).filter(([k, v]) => v != null && typeof v !== 'object' && cl(v) && !USED.has(k) && !/pass|token|csrf|secret/i.test(k)).slice(0, 60).map(([k, v]) => [k, cl(v)]),
+    extra: Object.entries(row).filter(([k, v]) => v != null && typeof v !== 'object' && cl(v) && !USED.has(k) && !/pass|token|csrf|secret|LocationId$/i.test(k)).slice(0, 60).map(([k, v]) => [k, cl(v)]),
   };
 }
 

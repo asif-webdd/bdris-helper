@@ -79,7 +79,7 @@ footer{border-top:1px solid var(--line);padding:24px 0;margin-top:30px;color:var
 /* সংশোধনী সার্চ */
 .lock{display:flex;gap:12px;align-items:flex-start;background:var(--soft);border-radius:10px;padding:12px 14px}.lock .ic{margin-top:3px;color:var(--pri)}
 .capf{display:grid;gap:8px;max-width:420px}.capimg{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.capimg img{background:#fff;border:1px solid var(--line);border-radius:8px;max-width:100%;height:auto}
-.cp{display:flex;gap:6px;margin-top:5px;align-items:center}.cp input{margin:0!important}.person .grid{margin:10px 0 14px}
+.cp{display:flex;gap:6px;margin-top:3px;align-items:center}.cp input{margin:0!important}.person .grid{margin:10px 0 14px}
 @media(max-width:640px){.person .g2{grid-template-columns:1fr}}
 
 #printSheet{display:none}
@@ -92,3 +92,10 @@ footer{border-top:1px solid var(--line);padding:24px 0;margin-top:30px;color:var
 .caprow{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:end;margin-top:4px}.caprow label.f{margin:0}.capimg-box{min-width:200px;min-height:60px;display:flex;align-items:center;justify-content:center;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:4px}.capimg-box img{display:block;max-width:100%;height:auto;border-radius:6px;background:#fff}
 .phead{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:6px}.psec{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}.psec-t{font-size:12px;font-weight:700;letter-spacing:.06em;color:var(--pri);margin-bottom:10px;text-transform:uppercase}
 @media(max-width:760px){.caprow{grid-template-columns:1fr}.caprow .btn{width:100%}}
+
+/* সার্চ ফলাফল ফর্ম: সংকুচিত ঘর */
+.person input{padding:5px 10px;min-height:35px;box-sizing:border-box}
+.person .grid{gap:8px 14px}
+.person .f{margin:0}
+.person .psec{margin-top:12px;padding-top:10px}
+.person .cp .icon-btn{min-height:35px}
