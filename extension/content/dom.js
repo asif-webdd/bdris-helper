@@ -42,8 +42,8 @@
   BH.setText = (el, val) => {
     if (!el || val === undefined || val === null || String(val) === '') return false;
     if (el.readOnly || el.disabled) return false;
-    // ইংরেজি নামের ঘর (id …En) সবসময় বড় হাতের
-    if (/En$/.test(el.id || '') && (el.type === 'text' || el.tagName === 'TEXTAREA')) val = String(val).toUpperCase();
+    // ব্যক্তির ইংরেজি নামের ঘর (id …NameEn) সবসময় বড় হাতের
+    if (/NameEn$/.test(el.id || '') && (el.type === 'text' || el.tagName === 'TEXTAREA')) val = String(val).toUpperCase();
     // মান আগে থেকেই একই থাকলে ইভেন্ট আবার ছোঁড়া হয় না — নইলে সাইটের হ্যান্ডলার আবার চলে (যেমন জন্ম তারিখে
     // পপআপ দুইবার, আপলোড সারি মুছে যাওয়া, নির্ভরশীল ঘর রিসেট)।
     if (String(el.value) === String(val)) return true;

@@ -197,8 +197,8 @@ export function F(obj, label, path, o = {}) {
   const el = h(o.tag || 'input', { type: o.type || 'text', placeholder: o.ph || '' });
   if (o.options) o.options.forEach(([v, t]) => el.append(h('option', { value: v }, t)));
   el.value = S.getPath(obj, path) ?? '';
-  // ইংরেজি ঘর (কী "…En"-এ শেষ): ইউজার ছোট হাতের লিখলেও বড় হাতের (UPPERCASE) হবে
-  const en = /En$/.test(String(path)) && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') && el.type === 'text';
+  // শুধু ব্যক্তির নামের ইংরেজি ঘর: ছোট হাতের লিখলেও বড় হাতের (UPPERCASE) হবে; অন্য ঘর যেমন লেখা তেমনই
+  const en = /(name|first|last|father|mother)En$/i.test(String(path)) && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') && el.type === 'text';
   if (en && el.value) { el.value = el.value.toUpperCase(); S.setPath(obj, path, el.value); }
   el.oninput = el.onchange = () => {
     if (en) { const u = el.value.toUpperCase(); if (u !== el.value) { const a = el.selectionStart, b = el.selectionEnd; el.value = u; try { el.setSelectionRange(a, b); } catch { /* ignore */ } } }
@@ -345,8 +345,10 @@ export function docsCard(title = 'ডকুমেন্ট (টাইপ অন�
   const pick = h('input', { type: 'file', multiple: true, accept: 'image/*,application/pdf,.docx,.txt', hidden: true });
   pick.onchange = async () => {
     try {
-      let n = 0;
+      let n = 0, fi = 0;
+      const many = pick.files.length > 1, TL = S.docTypesFor(scope);
       for (const f of pick.files) {
+        const fidx = fi++;
         if (/\.(docx|txt)$/i.test(f.name)) { // ব্যাখ্যা/আবেদনপত্র: লেখা ছবি হয়ে "সংশোধনের ব্যাখ্যা" টাইপে যায়
           const { readFile } = await import('./reader.js');
           const r = await readFile(f), text = r.rows.map((x) => x.join('  ')).join('\n');
@@ -359,7 +361,7 @@ export function docsCard(title = 'ডকুমেন্ট (টাইপ অন�
         for (let i = 0; i < blobs.length; i++) {
           const b = await shrink(blobs[i]);
           const base = f.name.replace(/\.[^.]+$/, '') + (blobs.length > 1 ? `-p${i + 1}` : '');
-          await S.docsPut({ id: S.uid(), name: base + (b.type === 'image/png' ? '.png' : '.jpg'), type: S.typeFor(scope, S.guessDocType(f.name)), scope, blob: b, created: Date.now() + n++ });
+          await S.docsPut({ id: S.uid(), name: base + (b.type === 'image/png' ? '.png' : '.jpg'), type: (scope === 'new' && many) ? TL[Math.min(fidx, TL.length - 1)][0] : S.typeFor(scope, S.guessDocType(f.name)), scope, blob: b, created: Date.now() + n++ });
         }
       }
       toast(`${n}টি ডকুমেন্ট যোগ হয়েছে`); pick.value = ''; refresh();

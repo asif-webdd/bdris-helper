@@ -5,7 +5,53 @@
   BH.ready = true;
 
   const FILLERS = new Set(['fillBirth', 'deathFill', 'corrFill', 'fillAddress', 'labelFill', 'otpSet']);
+  // ── সাইটের ধাপে-ধাপে (wizard) ফর্ম: বর্তমান ধাপ পূরণ হলে নিজে "পরবর্তী" চাপে ──
+  const vis = (e) => e && (e.offsetWidth || e.offsetHeight || e.getClientRects().length);
+  const AUTO_TYPES = new Set(['fillBirth', 'deathFill', 'corrFill', 'fillAddress']);
+  function sameAddrOn() {   // "ঠিকানা একই" টিক থাকলে অটো-পরবর্তী বন্ধ (এটি সাইটে ৩ ধাপ জুড়ে)
+    return ['copyBirthPlaceToPermAddr', 'copyPermAddrToPrsntAddr'].some((id) => { const c = document.getElementById(id); return c && c.checked; });
+  }
+  function stepMissing(fs) {   // বর্তমান ধাপের দৃশ্যমান আবশ্যিক ঘর ফাঁকা কি না
+    const miss = [];
+    fs.querySelectorAll('label.required-field[for]').forEach((l) => {
+      const el = document.getElementById(l.getAttribute('for'));
+      if (!el || !vis(el) || el.disabled) return;
+      if (el.type === 'checkbox' || el.type === 'radio' || el.type === 'file') return;
+      if (!String(el.value || '').trim()) miss.push(el.id);
+    });
+    return miss;
+  }
+  async function autoNext() {
+    const log = [];
+    for (let i = 0; i < 6; i++) {
+      const fs = document.querySelector('form.multi-step-form fieldset.active');
+      if (!fs || sameAddrOn() || BH.noAuto) break;
+      if (fs.querySelector('input[type=file]')) break;           // ফাইল-আপলোড ধাপ: নিজে এগোয় না
+      const nb = fs.querySelector('.next-btn');
+      if (!nb || !vis(nb)) break;                                // শেষ ধাপ: সাবমিট ব্যবহারকারীর
+      if (stepMissing(fs).length) break;
+      const before = fs.id;
+      nb.click();
+      await new Promise((r) => setTimeout(r, 900));
+      const now = document.querySelector('form.multi-step-form fieldset.active');
+      if (!now || now.id === before) break;                      // সাইটের ভ্যালিডেশনে আটকালে থামে
+      log.push(before + '→' + now.id);
+      window.scrollTo(0, 0);
+    }
+    return log;
+  }
+  BH.autoNext = autoNext;
   async function handle(m) {
+    const r = await handle0(m);
+    try {
+      if (AUTO_TYPES.has(m.type) && r && r.ok !== false && !m.noAuto) {
+        const st = (await chrome.storage.local.get('settings')).settings || {};
+        if (st.autoNext !== false) { const log = await autoNext(); if (log.length) r.autoNext = log; }
+      }
+    } catch { /* ignore */ }
+    return r;
+  }
+  async function handle0(m) {
     if (FILLERS.has(m.type) && BH.guard) BH.guard.markFilled();
     switch (m.type) {
       case 'guardPing': if (BH.guard) BH.guard.set(m.on); return { ok: true };
@@ -53,12 +99,20 @@
         if (!!cb.checked !== !!m.on) cb.click();
         return { ok: true, checked: !!cb.checked };
       }
-      case 'copyAddr': {   // সাইটের "ঠিকানা একই" টিকবক্স (উৎস ঠিকানা বসানোর পরে ক্রমানুসারে)
+      case 'copyAddr': {
+        const ID_PREFIX = ['birthPlace', 'permAddr', 'prsntAddr'];   // সাইটের "ঠিকানা একই" টিকবক্স (উৎস ঠিকানা বসানোর পরে ক্রমানুসারে)
         const rep = [];
         for (const id of (m.ids || [])) {
           const cb = document.getElementById(id);
           if (!cb) { rep.push({ k: id, ok: false, msg: 'সাইটে এই টিকবক্স নেই' }); continue; }
-          if (m.off) { if (cb.checked) cb.click(); rep.push({ k: id, ok: !cb.checked, msg: '' }); continue; }   // টিক তুলে দেওয়া
+          if (m.off) {   // টিক তুলে দেওয়া — সাইট ঘর খালি করলে আগের লেখা ফিরিয়ে দেওয়া হয়
+            const pre = ID_PREFIX.map((p) => Array.from(document.querySelectorAll(`input[type=text][id^="${p}"],textarea[id^="${p}"]`))).flat().filter((e) => String(e.value || '').trim()).map((e) => [e, e.value]);
+            if (cb.checked) cb.click();
+            await new Promise((r) => setTimeout(r, 500));
+            for (const [e, v] of pre) if (!String(e.value || '').trim() && !e.readOnly) BH.setText(e, v);
+            rep.push({ k: id, ok: !cb.checked, msg: '' }); continue;
+          }
+          BH.noAuto = false;
           if (!cb.checked) cb.click();
           await new Promise((r) => setTimeout(r, 1300));
           rep.push({ k: id, ok: !!cb.checked, msg: cb.checked ? '' : 'টিক থাকেনি' });

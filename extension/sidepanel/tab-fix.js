@@ -86,7 +86,7 @@ function geoCard() {
   const a = gs.a; S.mergePost(a);
   const key = [...gs.keys][0] || 'birth';
   geoSync(gs.g, a, key, !gs.keys.size);
-  const rest = [['postOfcBn', 'ডাকঘর (বাংলায়)'], ['postOfcEn', 'ডাকঘর (ইংরেজিতে)'], ['villageBn', 'গ্রাম/পাড়া/মহল্লা (বাংলায়)'], ['villageEn', 'গ্রাম/পাড়া/মহল্লা (ইংরেজি)'], ['houseBn', 'বাসা ও সড়ক (নাম, নম্বর)'], ['houseEn', 'বাসা ও সড়ক (নাম, নম্বর) (ইংরেজি)']];
+  const rest = [['postOfcBn', 'ডাকঘর (বাংলায়)'], ['postOfcEn', 'ডাকঘর (ইংরেজি)'], ['villageBn', 'গ্রাম/পাড়া/মহল্লা (বাংলায়)'], ['villageEn', 'গ্রাম/পাড়া/মহল্লা (ইংরেজি)'], ['houseBn', 'বাসা ও সড়ক (নাম, নম্বর)'], ['houseEn', 'বাসা ও সড়ক (নাম, নম্বর) (ইংরেজি)']];
   return card('ঠিকানা (ড্রপডাউন থেকে বাছুন)',
     h('div', { class: 'tgcol' }, GEO_TARGETS.map(([k, t]) => [
       h('label', { class: 'chk' },
@@ -129,7 +129,7 @@ function deathGeoCard() {
   const gs = state.dxGeo = state.dxGeo || { g: newGeo(), a: {}, keys: new Set(['death']) };
   const a = gs.a; S.mergePost(a);
   geoSync(gs.g, a, [...gs.keys][0] || 'death', true);
-  const rest = [['postOfcBn', 'ডাকঘর (বাংলায়)'], ['postOfcEn', 'ডাকঘর (ইংরেজিতে)'], ['villageBn', 'গ্রাম/পাড়া/মহল্লা (বাংলায়)'], ['villageEn', 'গ্রাম/পাড়া/মহল্লা (ইংরেজি)'], ['houseBn', 'বাসা ও সড়ক (নাম, নম্বর)'], ['houseEn', 'বাসা ও সড়ক (নাম, নম্বর) (ইংরেজি)']];
+  const rest = [['postOfcBn', 'ডাকঘর (বাংলায়)'], ['postOfcEn', 'ডাকঘর (ইংরেজি)'], ['villageBn', 'গ্রাম/পাড়া/মহল্লা (বাংলায়)'], ['villageEn', 'গ্রাম/পাড়া/মহল্লা (ইংরেজি)'], ['houseBn', 'বাসা ও সড়ক (নাম, নম্বর)'], ['houseEn', 'বাসা ও সড়ক (নাম, নম্বর) (ইংরেজি)']];
   return card('মৃত্যু স্থানের বিবরণ / মৃত্যুর সময় বসবাসের ঠিকানা',
     h('div', { class: 'tgcol' }, DGEO_TARGETS.map(([k, t]) => [
       h('label', { class: 'chk' }, h('input', { type: 'checkbox', checked: gs.keys.has(k), onchange: (e) => {
@@ -559,7 +559,7 @@ export function viewDeath(v) {
       h('div', { style: 'font-weight:700;margin-top:22px' }, 'মৃত ব্যক্তির স্বামী/স্ত্রীর তথ্যাবলী:'),
       h('div', { class: 'grid' }, F(dx, 'স্বামী/স্ত্রীর জন্ম নিবন্ধন নম্বর', 'spouseBrn'), F(dx, 'স্বামী/স্ত্রীর জন্ম তারিখ', 'spouseDob', { ph: 'DD/MM/YYYY' }),
         F(dx, 'স্বামী/স্ত্রীর জাতীয় পরিচয়পত্র নম্বর', 'spouseNid', { wide: true }),
-        F(dx, 'স্বামী/স্ত্রীর নাম (বাংলায়)', 'spouseName'), F(dx, 'স্বামী/স্ত্রীর নাম (ইংরেজিতে)', 'spouseNameEn')),
+        F(dx, 'স্বামী/স্ত্রীর নাম (বাংলায়)', 'spouseName'), F(dx, 'স্বামী/স্ত্রীর নাম (ইংরেজি)', 'spouseNameEn')),
       h('div', { class: 'row2' }, h('button', { onclick: (e) => busy(e.target, () => dFill('person')) }, '▶ মৃত্যুর তথ্য বসান'), fromFixBtn('person')),
       lookupBox('death-spouse')),
 
@@ -570,7 +570,7 @@ export function viewDeath(v) {
         F(dx, 'আবেদনাধীন ব্যক্তির সহিত সম্পর্ক', 'relation', { tag: 'select', options: REL_OPTS, on: () => state.render() }),
         ...(['father', 'mother'].includes(dx.relation) ? [] : [h('div', { class: 'wide', style: 'font-weight:700' }, 'পিতা,মাতা ব্যতিরেকে অন্য কেহ হইলে'),
           F(dx, 'জন্ম নিবন্ধন নম্বর', 'appBrn'), F(dx, 'জন্ম তারিখ', 'appDob', { ph: 'DD/MM/YYYY' }),
-          F(dx, 'আবেদনকারীর নাম', 'appNameEn', { ph: 'নাম ইংরেজিতে', wide: true })]),
+          F(dx, 'আবেদনকারীর নাম', 'appNameEn', { ph: 'নাম ইংরেজি', wide: true })]),
         ),
       h('label', { class: 'chk' }, h('input', { type: 'checkbox', checked: dx.declare !== false, onchange: (e) => { dx.declare = e.target.checked; } }),
         ' আমি সজ্ঞানে শপথপূর্বক ঘোষণা করিতেছি যে, উপরোক্ত যাবতীয় তথ্য সঠিক এবং নিবন্ধনাধীন ব্যক্তির অন্য কোথাও মৃত্যু নিবন্ধন হয় নাই।'),
