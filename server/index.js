@@ -7,6 +7,7 @@ const D = require('./db');
 const U = require('./util');
 const L = require('./logic');
 const N = require('./notify');
+const LK = require('./lookup');
 
 const PORT = Number(process.env.PORT) || 3000;
 const PUB = path.join(__dirname, '..', 'public');
@@ -68,10 +69,10 @@ function authExt(req) {
 }
 
 // ---------- ভিউ/সিরিয়ালাইজার ----------
-const userView = (u) => ({ id: u.id, name: u.name, email: u.email, phone: u.phone, createdAt: u.createdAt, blocked: !!u.blocked, ...L.stat(u), hasAccess: !!(u.access && u.access.username), accessUser: u.access ? u.access.username : '', accessOff: !!u.accessOff });
+const userView = (u) => ({ id: u.id, name: u.name, email: u.email, phone: u.phone, createdAt: u.createdAt, blocked: !!u.blocked, ...L.stat(u), lookupAccess: u.lookupAccess || '', hasAccess: !!(u.access && u.access.username), accessUser: u.access ? u.access.username : '', accessOff: !!u.accessOff });
 const orderView = (o) => ({ id: o.id, no: o.no, kind: o.kind, userId: o.userId, userName: o.userName, amount: o.amount, method: o.method, trx: o.trx, sender: o.sender, pkg: o.pkg, status: o.status, createdAt: o.createdAt, decidedAt: o.decidedAt, decidedBy: o.decidedBy, note: o.note, validityAdded: o.validityAdded, expiryAfter: o.expiryAfter });
 const staffView = (s) => ({ id: s.id, username: s.username, name: s.name, email: s.email, role: s.role, perms: s.role === 'admin' ? L.ALL_PERMS : s.perms, active: s.active, createdAt: s.createdAt, lastLogin: s.lastLogin || 0 });
-const pkgView = (p) => ({ id: p.id, name: p.name, price: p.price, days: p.days, features: p.features, popular: !!p.popular, active: p.active !== false, order: p.order || 0 });
+const pkgView = (p) => ({ id: p.id, name: p.name, price: p.price, days: p.days, features: p.features, popular: !!p.popular, active: p.active !== false, order: p.order || 0, lookup: L.pkgHasLookup(p) });
 const publicSettings = () => { const s = L.settings(); return { pay: s.pay, bank: s.bank, wa: s.wa, rc: L.rc(), site: s.site }; };
 
 // ---------- রাউটার ----------
@@ -80,6 +81,16 @@ const route = (method, p, fn) => routes.push({ method, p, fn });
 
 // পাবলিক
 route('GET', '/api/public', async () => ({ packages: D.db.packages.filter((p) => p.active !== false).sort((a, b) => (a.order || 0) - (b.order || 0)).map(pkgView), ...publicSettings() }));
+
+// সংশোধনী সার্চ (শুধু যোগ্য প্যাকেজধারী)
+const lkHits = new Map();
+function lkGate(req) {
+  const u = authUser(req), st = L.lookupState(u); if (!st.allowed) throw err(403, 'এই সুবিধা শুধু বার্ষিক প্যাকেজ গ্রহণকারীদের জন্য', { lookup: st });
+  const now = Date.now(), a = (lkHits.get(u.id) || []).filter((t) => now - t < 10 * 60e3); if (a.length >= 30) throw err(429, 'অনেক বেশি অনুরোধ — কিছুক্ষণ পরে চেষ্টা করুন');
+  a.push(now); lkHits.set(u.id, a); return u;
+}
+route('POST', '/api/lookup/start', async (req) => { lkGate(req); return await LK.start(); });
+route('POST', '/api/lookup/search', async (req, res, b) => { lkGate(req); return { person: await LK.search(String(b.sid || ''), b.ubrn, b.dob, b.captcha) }; });
 
 // কাস্টমার অথ
 route('POST', '/api/auth/register', async (req, res, b) => {
@@ -109,7 +120,7 @@ route('POST', '/api/auth/logout', async (req, res) => { endSession(req, res, 'bh
 route('GET', '/api/me', async (req) => {
   const u = authUser(req), s = L.settings();
   const access = u.access && !u.accessOff ? { username: u.access.username, password: U.decrypt(u.access.passEnc, D.DIR) } : null;
-  return { user: userView(u), access, orders: D.db.orders.filter((o) => o.userId === u.id).sort((a, b) => b.createdAt - a.createdAt).map(orderView), ledger: D.ledger.filter((e) => e.userId === u.id).slice(-100).reverse(), pay: s.pay, bank: s.bank, rc: L.rc() };
+  return { user: userView(u), lookup: L.lookupState(u), access, orders: D.db.orders.filter((o) => o.userId === u.id).sort((a, b) => b.createdAt - a.createdAt).map(orderView), ledger: D.ledger.filter((e) => e.userId === u.id).slice(-100).reverse(), pay: s.pay, bank: s.bank, rc: L.rc() };
 });
 route('POST', '/api/me/password', async (req, res, b) => {
   const u = authUser(req);
@@ -203,7 +214,7 @@ route('GET', '/api/admin/packages', async (req) => { authStaff(req, 'orders.view
 function pkgFrom(b, p) {
   const name = U.clean(b.name, 60), price = Math.floor(Number(b.price)), days = Math.floor(Number(b.days));
   if (!name) throw err(400, 'নাম দিন'); if (!(price > 0)) throw err(400, 'মূল্য সঠিক নয়'); if (!(days > 0 && days <= 3650)) throw err(400, 'মেয়াদ (দিন) সঠিক নয়');
-  Object.assign(p, { name, price, days, features: (Array.isArray(b.features) ? b.features : String(b.features || '').split('\n')).map((x) => U.clean(x, 120)).filter(Boolean).slice(0, 12), popular: !!b.popular, active: b.active !== false, order: Math.floor(Number(b.order)) || p.order || 99 });
+  Object.assign(p, { name, price, days, features: (Array.isArray(b.features) ? b.features : String(b.features || '').split('\n')).map((x) => U.clean(x, 120)).filter(Boolean).slice(0, 12), popular: !!b.popular, lookup: !!b.lookup, active: b.active !== false, order: Math.floor(Number(b.order)) || p.order || 99 });
   return p;
 }
 route('POST', '/api/admin/packages', async (req, res, b) => { const st = authStaff(req, 'packages.manage'); const p = pkgFrom(b, { id: U.rid(4) }); D.db.packages.push(p); D.commit(true); aud(st, 'package_create', p.name); return { package: pkgView(p) }; });
@@ -242,6 +253,7 @@ route('POST', '/api/admin/users/:id/access', async (req, res, b, q, p) => {
   const st = authStaff(req, 'users.manage'); const u = D.db.users.find((x) => x.id === p.id); if (!u) throw err(404, 'ইউজার নেই');
   if ('blocked' in b) u.blocked = !!b.blocked;
   if ('accessOff' in b) u.accessOff = !!b.accessOff;
+  if ('lookupAccess' in b) u.lookupAccess = ['allow', 'deny'].includes(b.lookupAccess) ? b.lookupAccess : '';
   let pw;
   if (b.resetExt) { const un = U.clean(b.username, 80).toLowerCase() || (u.access && u.access.username) || u.email; if (D.db.users.some((x) => x.id !== u.id && x.access && x.access.username === un)) throw err(409, 'ইউজারনেম ব্যবহৃত'); pw = U.clean(b.password, 60) || U.randPass(8); u.access = { username: un, passEnc: U.encrypt(pw, D.DIR) }; }
   if (u.blocked || u.accessOff || b.resetExt) D.db.extTokens = D.db.extTokens.filter((t) => t.userId !== u.id);
@@ -256,13 +268,14 @@ route('GET', '/api/admin/outbox', async (req) => { authStaff(req, 'messages.mana
 route('POST', '/api/admin/outbox/:id/sent', async (req, res, b, q, p) => { const st = authStaff(req, 'messages.manage'); const m = D.db.outbox.find((x) => x.id === p.id); if (!m) throw err(404, 'বার্তা নেই'); m.status = 'sent'; m.sentAt = Date.now(); m.manual = true; m.body = N.redact(m.body); D.commit(true); aud(st, 'outbox_manual_sent', m.id); return { ok: true }; });
 route('POST', '/api/admin/outbox/:id/resend', async (req, res, b, q, p) => { const st = authStaff(req, 'messages.manage'); const m = D.db.outbox.find((x) => x.id === p.id); if (!m) throw err(404, 'বার্তা নেই'); m.status = 'queued'; m.attempts = 0; m.lastError = ''; D.commit(true); aud(st, 'outbox_resend', m.id); N.kick(); return { ok: true }; });
 
-route('GET', '/api/admin/settings', async (req) => { authStaff(req, 'settings.manage'); const s = L.settings(); return { pay: s.pay, bank: s.bank, wa: s.wa, rc: L.rc(), guard: s.guard !== false, emailTpl: s.emailTpl, smsTpl: s.smsTpl, pkgEmailTpl: s.pkgEmailTpl, pkgSmsTpl: s.pkgSmsTpl, welcomeTpl: s.welcomeTpl, notify: N.info() }; });
+route('GET', '/api/admin/settings', async (req) => { authStaff(req, 'settings.manage'); const s = L.settings(); return { pay: s.pay, bank: s.bank, wa: s.wa, rc: L.rc(), guard: s.guard !== false, lookupOn: !(s.lookup && s.lookup.on === false), emailTpl: s.emailTpl, smsTpl: s.smsTpl, pkgEmailTpl: s.pkgEmailTpl, pkgSmsTpl: s.pkgSmsTpl, welcomeTpl: s.welcomeTpl, notify: N.info() }; });
 route('PUT', '/api/admin/settings', async (req, res, b) => {
   const st = authStaff(req, 'settings.manage'), s = D.db.settings;
   for (const m of ['bkash', 'nagad', 'rocket']) if (b.pay && b.pay[m]) { s.pay = s.pay || {}; s.pay[m] = { number: U.clean(b.pay[m].number, 30), type: U.clean(b.pay[m].type, 20) }; }
   if (b.bank) s.bank = { bank: U.clean(b.bank.bank, 80), branch: U.clean(b.bank.branch, 80), accName: U.clean(b.bank.accName, 80), accNo: U.clean(b.bank.accNo, 40), routing: U.clean(b.bank.routing, 20) };
   if ('wa' in b) s.wa = U.clean(b.wa, 20);
   if ('guard' in b) s.guard = !!b.guard;
+  if ('lookupOn' in b) s.lookup = { on: !!b.lookupOn };
   if (b.rc) { const r = b.rc; const min = Math.floor(Number(r.min)), fee = Math.floor(Number(r.fee)), days = Math.floor(Number(r.days)); if (!(min > 0 && fee > 0 && days > 0 && days <= 3650)) throw err(400, 'রিচার্জ নিয়মের মান সঠিক নয়'); if (fee > min) throw err(400, 'সাবমিট চার্জ ন্যূনতম রিচার্জের বেশি হতে পারে না'); s.rc = { min, fee, days, stack: !!r.stack, quick: (Array.isArray(r.quick) ? r.quick : String(r.quick || '').split(/[,\s]+/)).map(Number).filter((x) => x >= min).slice(0, 8) }; }
   for (const k of ['emailTpl', 'smsTpl', 'pkgEmailTpl', 'pkgSmsTpl', 'welcomeTpl']) if (typeof b[k] === 'string') s[k] = b[k].slice(0, 1000);
   D.commit(true); aud(st, 'settings_update'); return { ok: true };

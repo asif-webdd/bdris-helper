@@ -26,6 +26,7 @@ const DEFAULT_SETTINGS = {
   bank: { bank: 'ব্যাংকের নাম', branch: 'শাখা', accName: 'অ্যাকাউন্টের নাম', accNo: '0000000000000', routing: '' },
   wa: '01851706606',
   guard: true,
+  lookup: { on: true },
   rc: { min: 50, fee: 5, days: 30, stack: true, quick: [50, 100, 200, 500] },
   emailTpl: 'প্রিয় {name},\nআপনার ৳{amount} রিচার্জ ({order}) অনুমোদিত হয়েছে।\nবর্তমান ব্যালেন্স: ৳{balance} | মেয়াদ: {expiry} পর্যন্ত।\n{login}\nধন্যবাদ — BDRIS Helper',
   smsTpl: 'BDRIS Helper: ৳{amount} রিচার্জ সফল। ব্যালেন্স ৳{balance}, মেয়াদ {expiry}। {login}',
@@ -48,7 +49,7 @@ const DEFAULT_SETTINGS = {
 const DEFAULT_PACKAGES = [
   { name: 'মাসিক', price: 500, days: 30, features: ['এক্সটেনশনে সব ফর্ম অটো-ফিল', 'মেয়াদের মধ্যে সাবমিটে কোনো চার্জ নেই', 'ঠিকানা ডেটাবেস ও ডকুমেন্ট আপলোড'], popular: false, active: true, order: 1 },
   { name: '৬ মাস', price: 2500, days: 180, features: ['মাসিক প্যাকেজের সব সুবিধা', 'অগ্রাধিকার সাপোর্ট', '১৭% সাশ্রয়'], popular: true, active: true, order: 2 },
-  { name: 'বার্ষিক', price: 4500, days: 365, features: ['সব সুবিধা', 'নতুন ফিচার আগেভাগে', '২৫% সাশ্রয়'], popular: false, active: true, order: 3 },
+  { name: 'বার্ষিক', lookup: true, price: 4500, days: 365, features: ['সব সুবিধা', 'নতুন ফিচার আগেভাগে', '২৫% সাশ্রয়'], popular: false, active: true, order: 3 },
 ];
 
 function settings() {
@@ -138,4 +139,17 @@ function chargeSubmit(u, submitId, note) {
 }
 function publicStat(u) { const t = stat(u); return { status: { active: t.active, reason: t.reason, mode: t.mode, balance: t.balance, daysLeft: t.daysLeft, expiresAt: t.expiresAt, pkgName: t.pkgName, pkgDaysLeft: t.pkgDaysLeft, pkgExpiresAt: t.pkgExpiresAt, fee: t.fee, submits: t.submits, guard: settings().guard !== false } }; }
 
-module.exports = { PERMS, ALL_PERMS, ROLE_DEFAULTS, ROLE_LABEL, DEFAULT_SETTINGS, DEFAULT_PACKAGES, settings, rc, stat, walletAfter, pkgAfter, ledgerAdd, queueMessages, nextOrderNo, approveOrder, chargeSubmit, publicStat, bn, fmtDate, fill, loginText, DAY };
+// সংশোধনী সার্চ সুবিধা: সক্রিয় বার্ষিক (বা অ্যাডমিন-চিহ্নিত) প্যাকেজ থাকলে; ইউজারভিত্তিক allow/deny ওভাররাইড
+const pkgHasLookup = (p) => p && (p.lookup === undefined ? (Number(p.days) >= 365 || /বার্ষিক/.test(p.name || '')) : !!p.lookup);
+function lookupState(u) {
+  const s = settings();
+  const pk = (D.db.packages || []).filter((p) => p.active !== false && pkgHasLookup(p)).map((p) => p.name);
+  if (s.lookup && s.lookup.on === false) return { allowed: false, why: 'off', packages: pk };
+  if (u.blocked) return { allowed: false, why: 'blocked', packages: pk };
+  if (u.lookupAccess === 'deny') return { allowed: false, why: 'denied', packages: pk };
+  if (u.lookupAccess === 'allow') return { allowed: true, why: 'allowed', packages: pk };
+  const t = stat(u); const p = (D.db.packages || []).find((x) => x.name === u.pkgName);
+  const ok = t.pkgActive && (p ? pkgHasLookup(p) : /বার্ষিক/.test(u.pkgName || ''));
+  return { allowed: !!ok, why: ok ? 'package' : 'need_package', packages: pk };
+}
+module.exports = { lookupState, pkgHasLookup, PERMS, ALL_PERMS, ROLE_DEFAULTS, ROLE_LABEL, DEFAULT_SETTINGS, DEFAULT_PACKAGES, settings, rc, stat, walletAfter, pkgAfter, ledgerAdd, queueMessages, nextOrderNo, approveOrder, chargeSubmit, publicStat, bn, fmtDate, fill, loginText, DAY };

@@ -37,7 +37,9 @@ function homeView(){
   const s=PUB.site,rc=PUB.rc;
   const step=(n,t,d)=>h('div',{class:'card'},h('div',{class:'badge'},bn(n)),h('h3',{style:'margin:8px 0 4px;font-size:17px'},t),h('div',{class:'muted small'},d));
   return h('main',null,
-    h('div',{class:'hero'},h('div',{class:'wrap'},h('h1',null,s.heroTitle+' ',h('span',null,s.heroAccent)),h('p',null,s.heroSub),h('div',{class:'row',style:'justify-content:center'},ME?h('a',{class:'btn pri',href:'#/account'},'আমার অ্যাকাউন্ট'):h('a',{class:'btn pri',href:'#/register'},'রেজিস্ট্রেশন করুন'),h('a',{class:'btn',href:'#/login'},ME?'':'লগইন')))),
+    h('div',{class:'hero'},h('div',{class:'wrap hero-grid'},
+      h('div',{class:'hero-t'},h('h1',null,s.heroTitle+' ',h('span',null,s.heroAccent)),h('p',null,s.heroSub),h('div',{class:'row'},ME?h('a',{class:'btn pri',href:'#/account'},'আমার অ্যাকাউন্ট'):h('a',{class:'btn pri',href:'#/register'},'রেজিস্ট্রেশন করুন'),ME?'':h('a',{class:'btn',href:'#/login'},'লগইন'))),
+      heroArt())),
     h('section',{class:'s'},h('div',{class:'wrap'},h('div',{class:'grid g3'},step(1,'রেজিস্ট্রেশন','ইমেইল ও মোবাইল নম্বর দিয়ে অ্যাকাউন্ট খুলুন।'),step(2,'প্যাকেজ বা রিচার্জ','বিকাশ/নগদ/রকেট/ব্যাংকে পেমেন্ট করে ট্রানজেকশন আইডি দিন।'),step(3,'এক্সটেনশন লগইন','অনুমোদনের পর ইমেইল ও এসএমএসে এক্সটেনশনের ইউজারনেম-পাসওয়ার্ড পাবেন।')))),
     h('section',{class:'s',id:'packages'},h('div',{class:'wrap'},h('h2',null,'প্যাকেজ'),h('p',{class:'sub'},'প্যাকেজের মেয়াদে ফর্ম সাবমিটে আলাদা চার্জ নেই।'),
       h('div',{class:'grid g3'},PUB.packages.map(p=>h('div',{class:'card pkg'+(p.popular?' pop':'')},p.popular?h('span',{class:'tag'},'জনপ্রিয়'):'',h('h3',null,p.name),h('div',{class:'price'},money(p.price)),h('div',{class:'muted small'},bn(p.days)+' দিন মেয়াদ'),h('ul',null,p.features.map(f=>h('li',null,ic('check'),h('span',null,f)))),h('button',{class:'btn pri',onclick:()=>buy(p)},'কিনুন')))))),
@@ -48,6 +50,65 @@ function homeView(){
         h('button',{class:'btn pri',onclick:()=>ME?recharge():go('register')},ME?'রিচার্জ করুন':'রেজিস্ট্রেশন করে রিচার্জ')))),
     h('section',{class:'s faq',id:'faq'},h('div',{class:'wrap',style:'max-width:760px'},h('h2',{style:'margin-bottom:18px;text-align:center'},'প্রশ্নোত্তর'),PUB.site.faq.map(f=>h('details',null,h('summary',null,f.q),h('p',null,f.a)))))
   );
+}
+
+function heroArt(){
+  const rows=[['নাম (বাংলা)','w70'],['পিতার নাম','w55'],['মাতার নাম','w62'],['জন্ম তারিখ','w40'],['ঠিকানা','w80']];
+  const steps=h('div',{class:'ha-steps'},[1,2,3,4].map(n=>h('i',{style:'--i:'+n})));
+  return h('div',{class:'hero-a','aria-hidden':'true'},
+    h('div',{class:'ha-glow'}),
+    h('div',{class:'ha-win'},
+      h('div',{class:'ha-bar'},h('i'),h('i'),h('i'),h('span',null,'bdris — আবেদন ফর্ম')),
+      h('div',{class:'ha-body'},steps,
+        rows.map((r,i)=>h('div',{class:'ha-row',style:'--d:'+(i*0.7)+'s'},h('span',null,r[0]),h('b',{class:r[1]}),h('em',null,ic('check')))),
+        h('div',{class:'ha-btns'},h('span',{class:'ha-btn'},'পূর্ববর্তী'),h('span',{class:'ha-btn on'},'পরবর্তী')))),
+    h('div',{class:'ha-chip c1'},ic('shield'),'ডেটা আপনার ব্রাউজারেই'),
+    h('div',{class:'ha-chip c2'},ic('bolt'),'মিনিটে ফর্ম পূরণ'),
+    h('div',{class:'ha-chip c3'},ic('check'),'ক্যাপচা/ওটিপি আপনার হাতে'));
+}
+
+// ── সংশোধনী তথ্য অনুসন্ধান (শুধু যোগ্য প্যাকেজধারী) ──
+function lookupCard(L){
+  const card=h('div',{class:'card',style:'margin-top:14px'});
+  const title=h('h3',{style:'font-size:16px;margin-bottom:4px'},'সংশোধনী তথ্য অনুসন্ধান');
+  if(!L||!L.allowed){
+    const why=L&&L.why,pk=PUB.packages.find(p=>p.lookup);
+    const msg=why==='off'?'এই সুবিধা সাময়িকভাবে বন্ধ আছে।':why==='denied'||why==='blocked'?'এই সুবিধা আপনার অ্যাকাউন্টে বন্ধ আছে — প্রয়োজনে যোগাযোগ করুন।':'এই সুবিধা শুধু '+(L&&L.packages&&L.packages.length?L.packages.join(' / '):'বার্ষিক')+' প্যাকেজ গ্রহণকারীদের জন্য। প্যাকেজ কিনলে জন্ম নিবন্ধন নম্বর ও জন্ম তারিখ দিয়ে ব্যক্তির বর্তমান তথ্য এখানেই দেখতে পারবেন।';
+    card.append(title,h('div',{class:'lock'},ic('lock'),h('div',null,h('div',{class:'muted small'},msg),why==='need_package'&&pk?h('div',{style:'margin-top:10px'},h('button',{class:'btn pri sm',onclick:()=>buy(pk)},pk.name+' প্যাকেজ কিনুন — '+money(pk.price))):'')));
+    return card;
+  }
+  const msg=h('div'),res=h('div'),capBox=h('div');
+  const brn=h('input',{inputmode:'numeric',maxlength:17,placeholder:'১৭ সংখ্যার নম্বর',autocomplete:'off'}),dob=h('input',{inputmode:'numeric',placeholder:'DD/MM/YYYY',maxlength:10,autocomplete:'off'});
+  dob.oninput=()=>{let v=dob.value.replace(/\D/g,'').slice(0,8);if(v.length>4)v=v.slice(0,2)+'/'+v.slice(2,4)+'/'+v.slice(4);else if(v.length>2)v=v.slice(0,2)+'/'+v.slice(2);dob.value=v};
+  brn.oninput=()=>{brn.value=brn.value.replace(/\D/g,'').slice(0,17)};
+  let sid='';
+  const searchBtn=h('button',{class:'btn pri',type:'button'},ic('search'),'সার্চ');
+  const say=(t,c)=>msg.replaceChildren(t?h('div',{class:c||'err'},t):'');
+  async function getCaptcha(){
+    say('');capBox.replaceChildren(h('div',{class:'muted small'},'সরকারি সাইট থেকে ক্যাপচা আনা হচ্ছে…'));searchBtn.disabled=true;
+    try{
+      const r=await api('/api/lookup/start',{method:'POST',body:{}});sid=r.sid;
+      const inp=h('input',{placeholder:'ছবিতে যা দেখছেন লিখুন',autocomplete:'off',autocapitalize:'off'});
+      const go2=h('button',{class:'btn pri',type:'submit'},ic('download'),'Get data');
+      capBox.replaceChildren(h('form',{novalidate:true,class:'capf',onsubmit:async(e)=>{e.preventDefault();if(!inp.value.trim())return say('ক্যাপচা লিখুন');go2.disabled=true;say('');
+        try{const d=await api('/api/lookup/search',{method:'POST',body:{sid,ubrn:brn.value,dob:dob.value,captcha:inp.value}});sid='';capBox.replaceChildren();showPerson(d.person)}
+        catch(er){say(er.message);if(er.status!==400)getCaptcha();else go2.disabled=false}}},
+        h('div',{class:'capimg'},h('img',{src:r.captcha,alt:'captcha'}),h('button',{type:'button',class:'btn ghost sm',onclick:getCaptcha},ic('refresh'),'নতুন ক্যাপচা')),
+        h('label',{class:'f'},'ক্যাপচা',inp),go2));
+      inp.focus();
+    }catch(er){capBox.replaceChildren();say(er.message)}
+    searchBtn.disabled=false;
+  }
+  searchBtn.onclick=()=>{res.replaceChildren();if(!/^\d{17}$/.test(brn.value))return say('জন্ম নিবন্ধন নম্বর ১৭ সংখ্যার হতে হবে');if(!/^\d{2}\/\d{2}\/\d{4}$/.test(dob.value))return say('জন্ম তারিখ DD/MM/YYYY আকারে দিন');getCaptcha()};
+  function showPerson(p){
+    const fld=(l,v)=>h('label',{class:'f'},l,h('div',{class:'cp'},h('input',{readonly:true,value:v||''}),h('button',{type:'button',class:'btn ghost sm icon-btn','aria-label':'কপি',onclick:()=>copy(v||'')},ic('copy'))));
+    res.replaceChildren(h('form',{class:'person',onsubmit:(e)=>e.preventDefault()},h('div',{class:'okm'},'তথ্য পাওয়া গেছে'),
+      h('div',{class:'grid g2'},fld('নাম (বাংলা)',p.nameBn),fld('নাম (ইংরেজি)',p.nameEn),fld('পিতার নাম (বাংলা)',p.fatherNameBn),fld('পিতার নাম (ইংরেজি)',p.fatherNameEn),fld('মাতার নাম (বাংলা)',p.motherNameBn),fld('মাতার নাম (ইংরেজি)',p.motherNameEn),fld('জন্ম নিবন্ধন নম্বর',p.brn||brn.value),fld('জন্ম তারিখ',p.dob||dob.value),fld('নিবন্ধন অফিস',p.officeBn||p.officeEn),fld('অফিসের ঠিকানা',p.officeAddressBn||p.officeAddressEn),p.phone?fld('মোবাইল',p.phone):'',p.email?fld('ইমেইল',p.email):''),
+      h('button',{class:'btn',type:'button',onclick:()=>{res.replaceChildren();brn.value='';dob.value='';say('')}},ic('refresh'),'নতুন সার্চ')));
+  }
+  card.append(title,h('div',{class:'muted small',style:'margin-bottom:12px'},'সরকারি সাইটের ক্যাপচা ছবি এখানে আসবে; আপনি নিজে টাইপ করবেন। ব্যক্তির তথ্য আমরা সংরক্ষণ করি না।'),
+    h('div',{class:'grid g2'},h('label',{class:'f'},'জন্ম নিবন্ধন নম্বর',brn),h('label',{class:'f'},'জন্ম তারিখ',dob)),searchBtn,h('div',{style:'margin-top:12px'},msg,capBox,res));
+  return card;
 }
 
 function authView(mode){
@@ -86,6 +147,7 @@ function accountView(){
       h('div',{class:'card'},h('div',{class:'muted small'},'ওয়ালেট ব্যালেন্স'),h('div',{class:'stat'},money(u.balance)),h('div',{class:'muted small'},u.balance?'মেয়াদ: '+(u.daysLeft?bn(u.daysLeft)+' দিন বাকি ('+date(u.expiresAt)+' পর্যন্ত)':'শেষ'):'—'),h('div',{class:'muted small'},'প্রায় '+bn(u.submits)+'টি সাবমিট')),
       h('div',{class:'card'},h('div',{class:'muted small'},'প্যাকেজ'),h('div',{class:'stat'},u.pkgActive?u.pkgName:'নেই'),h('div',{class:'muted small'},u.pkgActive?bn(u.pkgDaysLeft)+' দিন বাকি ('+date(u.pkgExpiresAt)+' পর্যন্ত)':'—')),
       h('div',{class:'card'},h('div',{class:'muted small'},'এক্সটেনশন এক্সেস'),h('div',null,u.blocked?badge('rejected'):h('span',{class:'badge '+(u.active?'ok':'warn')},u.active?(u.mode==='package'?'চালু (প্যাকেজ)':'চালু (ওয়ালেট)'):(u.hasAccess?u.reason:'অনুমোদনের অপেক্ষায়'))),h('div',{class:'muted small',style:'margin-top:6px'},u.hasAccess?'':'প্রথম অনুমোদিত অর্ডারের পর ইউজারনেম-পাসওয়ার্ড তৈরি হবে।'))),
+    lookupCard(d.lookup),
     d.access?h('div',{class:'card',style:'margin-top:14px'},h('h3',{style:'font-size:16px;margin-bottom:10px'},'এক্সটেনশন লগইন তথ্য'),h('dl',{class:'kv'},h('dt',null,'ইউজারনেম'),h('dd',{class:'mono'},d.access.username+' ',h('button',{class:'btn sm ghost',onclick:()=>copy(d.access.username)},ic('copy'))),h('dt',null,'পাসওয়ার্ড'),h('dd',{class:'mono'},d.access.password+' ',h('button',{class:'btn sm ghost',onclick:()=>copy(d.access.password)},ic('copy')))),h('div',{class:'row',style:'margin-top:10px'},h('button',{class:'btn sm',onclick:async()=>{if(!confirm('নতুন পাসওয়ার্ড তৈরি হবে; এক্সটেনশন থেকে লগআউট হয়ে যাবে। চালিয়ে যাবেন?'))return;try{await api('/api/me/ext-reset',{body:{}});toast('নতুন পাসওয়ার্ড তৈরি হয়েছে');render()}catch(e){toast(e.message)}}},ic('key'),'পাসওয়ার্ড রিসেট'))):'',
     h('div',{class:'card',style:'margin-top:14px'},h('h3',{style:'font-size:16px;margin-bottom:10px'},'প্রোফাইল'),h('dl',{class:'kv'},h('dt',null,'নাম'),h('dd',null,u.name),h('dt',null,'ইমেইল'),h('dd',null,u.email),h('dt',null,'মোবাইল'),h('dd',null,u.phone)),h('div',{style:'margin-top:10px'},h('button',{class:'btn sm',onclick:pwModal},'ওয়েবসাইট পাসওয়ার্ড বদলান'))),
     h('div',{class:'card',style:'margin-top:14px'},h('h3',{style:'font-size:16px;margin-bottom:10px'},'আমার অর্ডার'),d.orders.length?h('div',{class:'tbl-w'},h('table',{class:'tbl'},h('thead',null,h('tr',null,['অর্ডার','ধরন','পরিমাণ','মেথড','তারিখ','অবস্থা'].map(x=>h('th',null,x)))),h('tbody',null,d.orders.map(o=>h('tr',null,h('td',{class:'mono'},o.no),h('td',null,o.kind==='package'?'প্যাকেজ: '+o.pkg.name:'রিচার্জ'),h('td',null,money(o.amount)),h('td',null,METH[o.method]),h('td',null,dt(o.createdAt)),h('td',null,badge(o.status),o.note?h('div',{class:'muted small'},o.note):'')))))):h('div',{class:'muted'},'কোনো অর্ডার নেই')),
