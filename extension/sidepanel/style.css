@@ -132,6 +132,7 @@ body.locked header, body.locked main, body.locked #toast { display: none; }
 /* খোলা অ্যাকর্ডিয়ন: নরম সবুজ গ্রেডিয়েন্ট + সাদা লেখা */
 .card.fold.open>.acc-h{background:linear-gradient(135deg,var(--fg1),var(--fg2));color:#fff;border-bottom:0;margin-bottom:7px}
 .card.fold.open>.acc-h .at,.card.fold.open>.acc-h .chev{color:#fff}
+.card.fold.open{border-color:var(--fg1)}
 .slot{padding:6px 0;border-top:1px dashed rgba(127,127,127,.4)}.slot:first-of-type{border-top:0;padding-top:0}.slot h4{margin:2px 0 3px}.slot .mu{margin:2px 0}
 /* চূড়ান্ত সাবমিট কার্ড */
 .subcard{background:linear-gradient(135deg,var(--fg1),var(--fg2));color:#fff;border-color:transparent}
