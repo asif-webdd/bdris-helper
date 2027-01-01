@@ -1,6 +1,6 @@
-:root{color-scheme:light;--g:#0b5d44;--gt:#0b5d44;--btn:#0b5d44;--hd:#0b5d44;--bg:#eef3f0;--cd:#fff;--bd:#c3d3ca;--tx:#16221c;--mu:#51625a;--er:#b3261e;--ok:#17803d;--hl:#e3f2ea;--tb:#222;--tbx:#fff}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--g:#2bb784;--gt:#63d9ae;--btn:#17795a;--hd:#0f3f31;--bg:#0f1512;--cd:#18211d;--bd:#34463d;--tx:#e8f1ec;--mu:#a9bdb2;--er:#ff8f86;--ok:#79e09a;--hl:#1d2f27;--tb:#e8f1ec;--tbx:#0f1512}}
-:root[data-theme=dark]{color-scheme:dark;--g:#2bb784;--gt:#63d9ae;--btn:#17795a;--hd:#0f3f31;--bg:#0f1512;--cd:#18211d;--bd:#34463d;--tx:#e8f1ec;--mu:#a9bdb2;--er:#ff8f86;--ok:#79e09a;--hl:#1d2f27;--tb:#e8f1ec;--tbx:#0f1512}
+:root{--fg1:#126b4d;--fg2:#2b8c6b;color-scheme:light;--g:#0b5d44;--gt:#0b5d44;--btn:#0b5d44;--hd:#0b5d44;--bg:#eef3f0;--cd:#fff;--bd:#c3d3ca;--tx:#16221c;--mu:#51625a;--er:#b3261e;--ok:#17803d;--hl:#e3f2ea;--tb:#222;--tbx:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--fg1:#0f4a37;--fg2:#17684c;color-scheme:dark;--g:#2bb784;--gt:#63d9ae;--btn:#17795a;--hd:#0f3f31;--bg:#0f1512;--cd:#18211d;--bd:#34463d;--tx:#e8f1ec;--mu:#a9bdb2;--er:#ff8f86;--ok:#79e09a;--hl:#1d2f27;--tb:#e8f1ec;--tbx:#0f1512}}
+:root[data-theme=dark]{--fg1:#0f4a37;--fg2:#17684c;color-scheme:dark;--g:#2bb784;--gt:#63d9ae;--btn:#17795a;--hd:#0f3f31;--bg:#0f1512;--cd:#18211d;--bd:#34463d;--tx:#e8f1ec;--mu:#a9bdb2;--er:#ff8f86;--ok:#79e09a;--hl:#1d2f27;--tb:#e8f1ec;--tbx:#0f1512}
 :root[data-theme=light]{color-scheme:light}
 *{box-sizing:border-box;scrollbar-width:none}
 *::-webkit-scrollbar{display:none;width:0;height:0}
@@ -109,13 +109,13 @@ body.locked header, body.locked main, body.locked #toast { display: none; }
 /* অ্যাকর্ডিয়ন */
 .card.fold{padding:0;overflow:hidden}
 .acc-h{display:flex;align-items:center;gap:7px;width:100%;margin:0;padding:9px 10px;background:none;border:0;font:inherit;font-weight:700;font-size:13.5px;color:var(--gt);cursor:pointer;text-align:left}
-.acc-h .chev{display:inline-block;transition:transform .15s;font-size:11px;flex:none}
+.acc-h .chev{transition:transform .15s;font-size:1em}
 .card.fold.open>.acc-h .chev{transform:rotate(90deg)}
 .card.fold>.cb{display:none;padding:0 10px 9px}
 .card.fold.open>.cb{display:block}
 .card.fold.open>.acc-h{border-bottom:1px solid var(--bd);margin-bottom:7px}
 .card.fold .card.fold{margin:6px 0}
-.acc-bar{display:flex;gap:6px;justify-content:flex-end;margin:2px 0 0}
+.acc-bar-old{display:flex;gap:6px;justify-content:flex-end;margin:2px 0 0}
 .acc-bar button{background:none;border:1px solid var(--bd);color:var(--gt);border-radius:7px;padding:2px 9px;font:inherit;font-size:11.5px;cursor:pointer}
 /* সংশোধনী: "যোগ" হলে ঘরের বর্ডার সবুজ, বাটন সবুজ ব্যাকগ্রাউন্ড + সাদা লেখা */
 .cprow.added input,.cprow.added select,.cprow.added textarea{border-color:#1a9a5a!important;box-shadow:0 0 0 2px rgba(26,154,90,.18)}
@@ -125,5 +125,44 @@ body.locked header, body.locked main, body.locked #toast { display: none; }
 .cprow{margin-bottom:10px}
 .cprow .f + .f{margin-top:0}
 .cprow button.sec.sm{white-space:nowrap;flex:0 0 auto}
-.cprow input[type=tel]{min-width:0;width:100%;max-width:150px}
 .fxrows>*{margin-bottom:10px}
+
+/* আইকন */
+.ic{display:inline-flex;align-items:center;justify-content:center;width:1em;height:1em;flex:none;line-height:1;vertical-align:-.12em}.ic svg{width:100%;height:100%}
+/* খোলা অ্যাকর্ডিয়ন: নরম সবুজ গ্রেডিয়েন্ট + সাদা লেখা */
+.card.fold.open{background:linear-gradient(135deg,var(--fg1),var(--fg2));border-color:transparent;color:#fff}
+.card.fold.open>.acc-h,.card.fold.open .ct,.card.fold.open h3,.card.fold.open h4,.card.fold.open label.f,.card.fold.open .mu,.card.fold.open .chk,.card.fold.open .rep li{color:#fff}
+.card.fold.open>.acc-h{border-bottom-color:rgba(255,255,255,.35)}
+.card.fold.open .mu.bad,.card.fold.open .rep .bad{color:#ffd9d4}.card.fold.open .rep .ok{color:#c9ffe0}
+.card.fold.open .doc,.card.fold.open .acc,.card.fold.open .ah,.card.fold.open .ad,.card.fold.open .vbox,.card.fold.open .capbox,.card.fold.open .okmsg,.card.fold.open .card.fold:not(.open),.card.fold.open .card:not(.fold){color:var(--tx)}
+.card.fold.open .vbox{background:var(--cd)}
+.card.fold.open .vbox .mu,.card.fold.open .doc .mu,.card.fold.open .acc .mu{color:var(--mu)}
+.card.fold.open .vbox .mu.bad,.card.fold.open .doc .mu.bad{color:var(--er)}
+.card.fold.open .vbox label.f,.card.fold.open .vbox h4,.card.fold.open .doc label.f{color:var(--mu)}
+.card.fold.open button:not(.acc-h):not(.sec):not(.dan):not(.cam){background:#fff;color:#0b5d44;border-color:#fff}
+.card.fold.open button:not(.acc-h):not(.sec):not(.dan):not(.cam):hover{background:transparent;color:#fff}
+.card.fold.open .split .main{background:#fff;color:#0b5d44}
+.card.fold.open .thm button.on{background:#fff;color:#0b5d44}
+.slot{padding:6px 0;border-top:1px dashed rgba(127,127,127,.4)}.slot:first-of-type{border-top:0;padding-top:0}.slot h4{margin:2px 0 3px}.slot .mu{margin:2px 0}
+/* চূড়ান্ত সাবমিট কার্ড */
+.subcard{background:linear-gradient(135deg,var(--fg1),var(--fg2));color:#fff;border-color:transparent}
+.subcard .ct,.subcard label.f,.subcard .mu{color:#fff}
+.subcard label.f{font-weight:700}
+.subcard input{background:transparent;color:#fff;border:1px solid #fff;font-weight:400}
+.subcard input::placeholder{color:rgba(255,255,255,.7)}
+.subcard input:-webkit-autofill{-webkit-text-fill-color:#fff;transition:background-color 9999s}
+.subcard button,.subcard button.sec{background:#fff;color:#0b5d44;border:1px solid #fff}
+.subcard button:hover,.subcard button.sec:hover{background:transparent;color:#fff;border-color:#fff}
+/* ভাসমান বাটন */
+.fab{position:fixed;z-index:25;display:flex;align-items:center;justify-content:center;border-radius:50%;width:32px;height:32px;padding:0;background:var(--cd);color:var(--gt);border:1px solid var(--gt);box-shadow:0 2px 8px rgba(0,0,0,.3);font-size:17px}
+.fab[hidden]{display:none}
+.fab-top{top:10px;right:10px}
+.clr-fab{position:fixed;right:10px;bottom:10px;z-index:25;width:auto;margin:0;padding:8px 14px;background:var(--cd);box-shadow:0 2px 10px rgba(0,0,0,.35);font-weight:600}
+main{padding-bottom:64px}
+#toast{bottom:56px}
+.brand{padding-right:42px}
+.lo{float:none;margin-left:auto;width:28px;height:28px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;font-size:15px;flex:none}
+#accInfo{font-size:12.5px;font-weight:600;opacity:1}
+/* ক্যামেরা: গোল আইকন বাটন */
+button.cam{width:38px;height:38px;flex:none!important;padding:0!important;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:19px;align-self:center;margin:6px 0}
+.thm.two{grid-template-columns:1fr 1fr}

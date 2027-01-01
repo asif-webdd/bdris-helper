@@ -1,7 +1,7 @@
 // সংশোধন ও মৃত্যু ট্যাব। এই দুই ফর্মের আসল HTML না দেখে লেবেলের লেখা মিলিয়ে পূরণ করা হয়
 import * as S from './store.js';
 import { readAndExtract, readFile } from './reader.js';
-import { state, h, put, toast, busy, send, findTab, findVerifyTab, openCamera, onCameraShot, F, card, footer, repList, openForm, docsCard, resolveVillage, fillAddressTo, ADDR_TYPES, goSite, ensureGemini, addDocFile, textToImages } from './ui.js';
+import { state, h, ico, put, toast, busy, send, findTab, findVerifyTab, openCamera, onCameraShot, F, card, footer, repList, openForm, docsCard, resolveVillage, fillAddressTo, ADDR_TYPES, goSite, ensureGemini, addDocFile, textToImages } from './ui.js';
 
 const L = {
   nameBn: ['নাম.*বাংলা', 'name.*bangla|name.*bn'], nameEn: ['নাম.*ইংরেজি', 'name.*english|name.*en'],
@@ -407,14 +407,14 @@ export function viewFix(v) {
 
     card('সঠিক ডকুমেন্ট স্ক্যান (ঐচ্ছিক)',
       h('div', { class: 'split' }, h('button', { class: 'main', onclick: (e) => busy(e.target, scan) }, '↑ ডকুমেন্ট বাছুন ও স্ক্যান করুন'),
-        h('button', { class: 'sec cam', title: 'ক্যামেরা দিয়ে ছবি তুলুন', onclick: (e) => busy(e.target, () => openCamera('fix')) }, '📷')),
+        h('button', { class: 'sec cam', title: 'ক্যামেরা দিয়ে ছবি তুলুন', 'aria-label': 'ক্যামেরা', onclick: (e) => busy(e.target, () => openCamera('fix')) }, ico('camera'))),
       state.fxCam ? h('div', { class: 'vbox' }, h('div', { class: /^✕/.test(state.fxCam) ? 'mu bad' : 'mu' }, state.fxCam)) : null,
       OCR_HINT(s)),
 
     geoCard(),
     h('div', { class: 'mu c' }, 'ঠিকানা বসানোর সময় সংশোধন ফর্মের "ঠিকানা সংশোধন" টিকবক্স নিজে চালু হয়।'),
 
-    applicantCard({ id: 'fix-app', between: docsCard('সংশোধনের ডকুমেন্ট (টাইপ অনুযায়ী সাজানো)', 'fix'), title: 'ধাপ ৪: আবেদনকারী ও যোগাযোগ', o: fx,
+    applicantCard({ id: 'fix-app', between: docsCard('সংশোধনের ডকুমেন্ট (টাইপ অনুযায়ী সাজানো)', 'fix'), title: 'আবেদনকারী ও যোগাযোগ', o: fx,
       selfName: () => { const v = Object.assign({}, fx.orig || {}, fx.vals || {}); return [v.personFirstNameEn, v.personLastNameEn].filter(Boolean).join(' '); },
       keys: { relation: 'relation', name: 'appName', brn: 'appBrn', dob: 'appDob', phone: 'phone', otp: 'otp', email: 'email' },
       onFillAll: async () => {
@@ -427,6 +427,7 @@ export function viewFix(v) {
         if (state.fxGeo && state.fxGeo.keys.size && Object.values(state.fxGeo.a).some(Boolean)) await fillGeo(state.fxGeo, state.fxGeo.a);
         await fixApplicantFill();
       },
+      live: () => send({ type: 'fillBirth', app: { phone: fx.phone || s.phone, email: fx.email || s.email }, sections: ['contact'], opts: {} }),
       onFillContact: async () => {
         const r = await send({ type: 'fillBirth', app: { phone: fx.phone || s.phone, email: fx.email || s.email }, sections: ['contact'], opts: {} });
         state.report = r.report; toast('মোবাইল/ইমেইল বসানো হয়েছে'); state.render();
@@ -444,7 +445,7 @@ export function viewFix(v) {
 
     state.report.length ? card('ফলাফল', repList(state.report)) : null,
     card(null, dumpBtn()),
-    h('button', { class: 'dan full', onclick: async () => { await S.docsClear('fix'); state.fx = { brn: '', dob: '', vals: {}, pick: {}, reason: '', relation: 'OTHERS', phone: '', email: '', orig: {} }; state.fxGeo = null; state.fxCam = ''; state.report = []; state.render(); } }, '⟲ সব খালি'),
+    h('button', { class: 'dan clr-fab', onclick: async () => { await S.docsClear('fix'); state.fx = { brn: '', dob: '', vals: {}, pick: {}, reason: '', relation: 'OTHERS', phone: '', email: '', orig: {} }; state.fxGeo = null; state.fxCam = ''; state.report = []; state.render(); } }, '⟲ সব খালি'),
     footer());
 }
 
@@ -487,13 +488,16 @@ async function loadCauses() {
   dx.causesTried = true;
   try { const r = await send({ type: 'deathCauses' }); if (r.causes && r.causes.length) { dx.causes = r.causes; if (state.tab === 'death') state.render(); } } catch { /* ignore */ }
 }
-const dFill = async (sections, extra = {}) => {
-  const dx = state.dx, s = state.data.settings;
-  const d = Object.assign({
+const dData = (extra = {}) => {
+  const dx = state.dx;
+  return Object.assign({
     deathDate: S.normDate(dx.deathDate || ''), cause: dx.cause, spouseBrn: S.digits(dx.spouseBrn || '').replace(/\D/g, ''), spouseNid: S.digits(dx.spouseNid || '').replace(/\D/g, ''),
     spouseName: dx.spouseName, spouseNameEn: String(dx.spouseNameEn || '').toUpperCase(),
     appNameEn: String(dx.appNameEn || '').toUpperCase(), relation: dx.relation, appBrn: S.digits(dx.appBrn || '').replace(/\D/g, ''), appDob: S.normDate(dx.appDob || ''), phone: S.digits(dx.phone || ''), email: dx.email, declare: dx.declare !== false,
   }, extra);
+};
+const dFill = async (sections, extra = {}) => {
+  const s = state.data.settings, d = dData(extra);
   const r = await send({ type: 'deathFill', d, sections, opts: { delay: s.delay } });
   state.report = r.report; const bad = r.report.filter((x) => !x.ok).length;
   toast(bad ? `${bad}টি ঘর মেলেনি: নিচে দেখুন` : 'বসানো সম্পন্ন ✔'); state.render();
@@ -536,7 +540,7 @@ export function viewDeath(v) {
   const onDeathPage = !!(state.ping && state.ping.isDeath);
   const causeOpts = [['', '—'], ...(dx.causes || CAUSES).map((c) => [c, c])];
   put(v,
-    card('ধাপ ১: মৃত ব্যক্তির জন্ম নিবন্ধন',
+    card('মৃত ব্যক্তির জন্ম নিবন্ধন',
       h('div', { class: 'grid' }, F(dx, 'জন্ম নিবন্ধন নম্বর (BRN)', 'brn', { on: dPrefill }), F(dx, 'জন্ম তারিখ', 'dob', { ph: 'DD/MM/YYYY', on: dPrefill })),
       dx.capSrc ? h('div', { class: 'vbox' },
         h('img', { src: dx.capSrc, alt: 'captcha', style: 'max-width:100%;background:#fff;border:1px solid var(--bd);border-radius:6px' }),
@@ -580,10 +584,10 @@ export function viewDeath(v) {
 
     docsCard('মৃত্যু নিবন্ধনের ডকুমেন্ট (টাইপ অনুযায়ী সাজানো)', 'death'),
 
-    contactCard({ o: dx, keys: { phone: 'phone', otp: 'otp', email: 'email' }, onFillAll: () => dAll(), onFillContact: () => dFill('applicant') }),
+    contactCard({ o: dx, keys: { phone: 'phone', otp: 'otp', email: 'email' }, live: () => send({ type: 'deathFill', d: dData(), sections: ['applicant'], opts: { delay: 0 } }), onFillAll: () => dAll(), onFillContact: () => dFill('applicant') }),
 
     h('button', { class: 'full', onclick: (e) => busy(e.target, () => dAll()) }, '▶ সব তথ্য একসাথে বসান (বিবরণ, ঠিকানা, আবেদনকারী)'),
     state.report.length ? card('ফলাফল', repList(state.report)) : null,
-    h('button', { class: 'dan full', onclick: async () => { await S.docsClear('death'); state.dx = {}; state.dxGeo = null; state.report = []; state.render(); } }, '⟲ সব খালি'),
+    h('button', { class: 'dan clr-fab', onclick: async () => { await S.docsClear('death'); state.dx = {}; state.dxGeo = null; state.report = []; state.render(); } }, '⟲ সব খালি'),
     footer());
 }

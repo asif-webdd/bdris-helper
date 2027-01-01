@@ -39,7 +39,7 @@ export function submitBtn(o, otpKey, fillAll) {
     try { const c = await chargeSubmit(sid, 'ফর্ম সাবমিট'); if (c.queued) note = ' (চার্জ পরে কাটবে — ইন্টারনেট নেই)'; else { if (window.__accUpdate) window.__accUpdate(c.status); if (c.charged) note = ' — ৳' + c.charged + ' কাটা হয়েছে'; } }
     catch (e) { note = ' — চার্জ ব্যর্থ: ' + e.message; }
     toast('সাইটের সাবমিট বাটন চাপা হয়েছে ✔' + note + ' — সাইটের বার্তা দেখুন', 7000);
-  }) }, '✔ সাবমিট (সাইটের সাবমিট বাটন)');
+  }) }, '✔ সাবমিট');
 }
 
 const CONTACT_TITLE = 'বাংলাদেশের ক্ষেত্রে মোবাইল নম্বরে ও বিদেশে অবস্থিত বাংলাদেশ দুতাবাসের ক্ষেত্রে ইমেইলে যাচাইকরন ওটিপি যাবে।';
@@ -47,12 +47,14 @@ const CONTACT_TITLE = 'বাংলাদেশের ক্ষেত্রে �
 // মোবাইল / OTP / ইমেইল / সাবমিট — আলাদা কার্ড (সব ট্যাবে একই)
 export function contactCard(cfg) {
   const { o, keys: K } = cfg;
-  return card(null,
+  let t = 0;
+  const live = () => { clearTimeout(t); if (cfg.live) t = setTimeout(() => { Promise.resolve(cfg.live()).catch(() => {}); }, 700); };   // টাইপ থামলে সাইটের ঘরে নিঃশব্দে বসে
+  const c = card(null,
     h('div', { class: 'ct', style: 'font-size:12.5px;line-height:1.5;font-weight:600' }, CONTACT_TITLE),
     h('div', { class: 'grid' },
       h('label', { class: 'f wide' }, 'মোবাইল নম্বর',
         h('div', { class: 'cprow' },
-          h('input', { type: 'tel', value: get(o, K.phone) || '', oninput: (e) => set(o, K.phone, e.target.value) }),
+          h('input', { type: 'tel', value: get(o, K.phone) || '', oninput: (e) => { set(o, K.phone, e.target.value); live(); } }),
           h('button', { class: 'sec sm', onclick: (e) => busy(e.target, async () => {
             if (cfg.onFillAll) await cfg.onFillAll();      // সাইট আগে সব তথ্য যাচাই করে, তাই সব বসিয়ে নেওয়া হয়
             else if (cfg.onFillContact) await cfg.onFillContact();
@@ -61,9 +63,10 @@ export function contactCard(cfg) {
             toast('সাইটের "ওটিপি পাঠান" চাপা হয়েছে — সাইটের বার্তা দেখুন, আসা OTP নিচে লিখুন', 7000);
           }) }, 'ওটিপি পাঠান'))),
       otpField(o, K.otp),
-      F(o, 'ইমেইল', K.email, { type: 'email', wide: true })),
-    cfg.onFillContact ? h('button', { class: 'sec full', onclick: (e) => busy(e.target, () => cfg.onFillContact()) }, '▶ মোবাইল ও ইমেইল বসান') : null,
+      h('label', { class: 'f wide' }, 'ইমেইল', h('input', { type: 'email', value: get(o, K.email) || '', oninput: (e) => { set(o, K.email, e.target.value); live(); } }))),
     submitBtn(o, K.otp, cfg.onFillAll));
+  c.classList.add('subcard');
+  return c;
 }
 
 // cfg: { id, title, o, keys:{relation,name,brn,dob,phone,otp,email}, onFill(), onFromMain() → মূল ব্যক্তি থেকে, selfName() → মূল ব্যক্তির ইংরেজি নাম, onFillContact() }

@@ -1,5 +1,7 @@
 import * as S from './store.js';
-import { state, h, put, $, send, applyTheme, toast, checkPendingShot, enhanceAccordion } from './ui.js';
+import { initLang } from './i18n.js';
+initLang();
+import { ico, state, h, put, $, send, applyTheme, toast, checkPendingShot, enhanceAccordion } from './ui.js';
 import { viewAddr } from './tab-addr.js';
 import { viewNew, blankDraft, applyVerify } from './tab-new.js';
 import { viewFix, viewDeath, fixFromVerify } from './tab-fix.js';
@@ -68,7 +70,7 @@ async function refreshStatus() {
   try { const port = chrome.runtime.connect({ name: 'panel' }); chrome.windows.getCurrent().then((w) => port.postMessage({ windowId: w && w.id != null ? w.id : -1 })).catch(() => port.postMessage({ windowId: -1 })); } catch (e) { /* ignore */ }   // ভাসমান ট্যাবের টগলের জন্য: প্যানেল খোলা আছে জানানো
   try { const b = document.querySelector('.brand'); if (b && !b.querySelector('.ver')) { const sp = document.createElement('span'); sp.className = 'ver'; sp.textContent = ' v' + chrome.runtime.getManifest().version; b.append(sp); } } catch (e) { /* ignore */ }
   try { const b = document.querySelector('.brand'); if (b && !b.querySelector('#accInfo')) { const a = document.createElement('span'); a.className = 'ver'; a.id = 'accInfo'; b.append(a); window.__accUpdate = (st) => { a.textContent = st ? (st.mode === 'package' ? ' · প্যাকেজ ' + st.pkgDaysLeft + 'দিন' : ' · ৳' + st.balance + ' · ' + st.daysLeft + 'দিন') : ''; }; window.__accUpdate(gate); } } catch (e) { /* ignore */ }
-  try { const b = document.querySelector('.brand'); if (b && !b.querySelector('.lo')) { const lo = document.createElement('button'); lo.className = 'sec sm lo'; lo.textContent = 'লগআউট'; lo.onclick = async () => { await logout(); location.reload(); }; b.append(lo); } } catch (e) { /* ignore */ }
+  try { const b = document.querySelector('.brand'); if (b && !b.querySelector('.lo')) { const lo = document.createElement('button'); lo.className = 'sec lo'; lo.title = 'লগআউট'; lo.setAttribute('aria-label', 'লগআউট'); lo.appendChild(ico('logout')); lo.onclick = async () => { await logout(); location.reload(); }; b.append(lo); } } catch (e) { /* ignore */ }
   state.d = state.data.draft || blankDraft();
   state.fx = { brn: '', dob: '', vals: {}, pick: {}, reason: '', relation: 'OTHERS', phone: '', email: '' };
   state.dx = {};

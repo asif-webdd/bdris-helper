@@ -20,6 +20,19 @@ export function h(tag, attrs = {}, ...kids) {
 export const put = (el, ...kids) => el.replaceChildren(...kids.flat(Infinity).filter((k) => k != null && k !== false));
 
 let toastT;
+const ICO = {
+  camera: '<path d="M14.5 4h-5L7.5 6.5H5A2.5 2.5 0 0 0 2.5 9v8.5A2.5 2.5 0 0 0 5 20h14a2.5 2.5 0 0 0 2.5-2.5V9A2.5 2.5 0 0 0 19 6.5h-2.5z"/><circle cx="12" cy="13" r="3.6"/>',
+  logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/>',
+  chev: '<path d="M9 6l6 6-6 6"/>',
+  fold: '<path d="M7 9l5-5 5 5"/><path d="M7 15l5 5 5-5"/>',
+  unfold: '<path d="M7 4l5 5 5-5"/><path d="M7 20l5-5 5 5"/>',
+  reset: '<path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/>',
+};
+export function ico(name, cls = '') {
+  const s = document.createElement('span'); s.className = 'ic ' + cls;
+  s.innerHTML = `<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[name] || ''}</svg>`;
+  return s;
+}
 export function toast(msg, ms = 3500) {
   const t = $('#toast'); t.textContent = msg; t.hidden = false;
   clearTimeout(toastT); toastT = setTimeout(() => (t.hidden = true), ms);
@@ -220,7 +233,7 @@ export function card(title, ...kids) {
   const open = saved === 1;
   const sec = h('section', { class: 'card fold' + (open ? ' open' : '') + (saved === undefined ? ' auto' : '') });
   sec.dataset.k = key;
-  const head = h('button', { type: 'button', class: 'ct acc-h', 'aria-expanded': String(open) }, h('span', { class: 'chev' }, '▸'), h('span', { class: 'at' }, title));
+  const head = h('button', { type: 'button', class: 'ct acc-h', 'aria-expanded': String(open) }, ico('chev', 'chev'), h('span', { class: 'at' }, title));
   head.onclick = () => { const o = !sec.classList.contains('open'); sec.classList.toggle('open', o); sec.classList.remove('auto'); head.setAttribute('aria-expanded', String(o)); accSet(key, o); };
   sec.append(head, h('div', { class: 'cb' }, ...kids));
   return sec;
@@ -228,15 +241,21 @@ export function card(title, ...kids) {
 // ভিউ আঁকার পর: প্রথম কার্ড (ও ভেতরের কার্ড) ডিফল্টে খোলা, উপরে "সব খুলুন/বন্ধ" বার
 export function enhanceAccordion(view) {
   const all = [...view.querySelectorAll('.card.fold')];
-  if (!all.length) return;
+  const fb = document.getElementById('accFab'); if (!all.length) { if (fb) fb.hidden = true; return; }
   const top = all.filter((c) => !c.parentElement.closest('.card.fold'));
   const openIt = (c, o) => { c.classList.toggle('open', o); const b = c.querySelector(':scope > .acc-h'); if (b) b.setAttribute('aria-expanded', String(o)); };
   all.forEach((c) => { if (c.classList.contains('auto') && c.parentElement.closest('.card.fold')) openIt(c, true); });
   if (top[0] && top[0].classList.contains('auto')) openIt(top[0], true);
-  if (top.length >= 2) {
-    const setAll = (o) => all.forEach((c) => { openIt(c, o); accSet(c.dataset.k, o); c.classList.remove('auto'); });
-    view.prepend(h('div', { class: 'acc-bar' }, h('button', { type: 'button', onclick: () => setAll(true) }, '⌄ সব খুলুন'), h('button', { type: 'button', onclick: () => setAll(false) }, '⌃ সব বন্ধ')));
+  let fab = document.getElementById('accFab');
+  if (!fab) {
+    fab = h('button', { type: 'button', id: 'accFab', class: 'fab fab-top' });
+    document.body.appendChild(fab);
+    fab.onclick = () => { const L = fab._all || []; const anyClosed = L.some((c) => !c.classList.contains('open')); L.forEach((c) => { openIt(c, anyClosed); accSet(c.dataset.k, anyClosed); c.classList.remove('auto'); }); syncFab(); };
   }
+  fab._all = all;
+  const syncFab = () => { const anyClosed = all.some((c) => !c.classList.contains('open')); fab.replaceChildren(ico(anyClosed ? 'unfold' : 'fold')); fab.title = anyClosed ? 'সব খুলুন' : 'সব বন্ধ'; fab.setAttribute('aria-label', fab.title); };
+  fab.hidden = top.length < 2; syncFab();
+  view.querySelectorAll('.acc-h').forEach((b) => b.addEventListener('click', () => setTimeout(syncFab, 0)));
 }
 
 export function footer() {

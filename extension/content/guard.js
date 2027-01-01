@@ -34,5 +34,14 @@
   // capture-পর্যায়ে window-এ: সাইটের jQuery (document-এ) হ্যান্ডলারের আগেই থামে
   for (const t of ['click', 'mousedown', 'mouseup', 'pointerdown', 'pointerup', 'touchend']) window.addEventListener(t, block, true);
   window.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && hit(e.target)) block(e); }, true);
+  // দৃশ্যত নিষ্ক্রিয়: সাইটের সাবমিট বাটন ধূসর ও ক্লিক-অযোগ্য (এক্সটেনশনের নিজের সাবমিট প্রোগ্রাম্যাটিক ক্লিকে চলে)
+  const st = document.createElement('style');
+  st.textContent = 'html.bh-guard-on ' + IDS.map((i) => '#' + i).join(', html.bh-guard-on ') + '{opacity:.45!important;cursor:not-allowed!important;filter:grayscale(.6)}';
+  (document.head || document.documentElement).appendChild(st);
+  const sync = () => { const on = active(); document.documentElement.classList.toggle('bh-guard-on', on); IDS.forEach((i) => { const b = document.getElementById(i); if (b) { if (on) b.setAttribute('aria-disabled', 'true'); else b.removeAttribute('aria-disabled'); } }); };
+  const _set = G.set, _mark = G.markFilled;
+  G.set = (on) => { _set(on); sync(); }; G.markFilled = () => { _mark(); sync(); };
+  setInterval(sync, 1500); sync();
+  window.addEventListener('submit', (e) => { if (!active() || G.allow) return; const f = e.target; if (f && f.querySelector && IDS.some((i) => f.querySelector('#' + i))) { e.stopImmediatePropagation(); e.preventDefault(); note(); } }, true);
   G.isActive = active;
 })();

@@ -1,6 +1,6 @@
 // নতুন আবেদন: ধাপে ধাপে (রেফারেন্স স্ক্রিনশট অনুযায়ী)
 import * as S from './store.js';
-import { state, h, put, toast, busy, send, findTab, findVerifyTab, openCamera, onCameraShot, F, card, footer, repList, openForm, docsCard, addDocFile, fillAddressTo, ADDR_TYPES, goSite, ensureGemini } from './ui.js';
+import { state, h, ico, put, toast, busy, send, findTab, findVerifyTab, openCamera, onCameraShot, F, card, footer, repList, openForm, docsCard, addDocFile, fillAddressTo, ADDR_TYPES, goSite, ensureGemini } from './ui.js';
 import { readAndExtract, parseDate } from './reader.js';
 import { mergeVillages } from './importers.js';
 import { pullPerson } from './tab-fix.js';
@@ -140,16 +140,16 @@ export function applyVerify(p, role) {
 
 // ---------- ফাইল থেকে তথ্য পড়ে পূরণ: ব্যক্তি / পিতা / মাতা — আলাদা আপলোড ঘর ----------
 const SLOTS = [
-  { role: 'child', title: '১. আবেদনকারী / নিবন্ধনাধীন ব্যক্তির তথ্য', hint: 'জন্ম সনদ, টিকা কার্ড, স্কুল সনদ, NID (প্রাপ্তবয়স্ক হলে) ইত্যাদি। ', own: (p) => /^child\./.test(p.path) || p.path === 'phone' },
-  { role: 'father', title: '২. পিতার তথ্য', hint: 'পিতার NID / জন্ম নিবন্ধন। ', own: (p) => /^father\./.test(p.path) },
-  { role: 'mother', title: '৩. মাতার তথ্য', hint: 'মাতার NID / জন্ম নিবন্ধন। ', own: (p) => /^mother\./.test(p.path) },
+  { role: 'child', title: 'আবেদনকারী / নিবন্ধনাধীন ব্যক্তি', hint: 'জন্ম সনদ, টিকা কার্ড, স্কুল সনদ, NID (প্রাপ্তবয়স্ক হলে) ইত্যাদি। ', own: (p) => /^child\./.test(p.path) || p.path === 'phone' },
+  { role: 'father', title: 'পিতা', hint: 'পিতার NID / জন্ম নিবন্ধন। ', own: (p) => /^father\./.test(p.path) },
+  { role: 'mother', title: 'মাতা', hint: 'মাতার NID / জন্ম নিবন্ধন। ', own: (p) => /^mother\./.test(p.path) },
 ];
 const RANK = { father: 0, mother: 1, child: 2 };
 const ADDR_FIELDS = [['division', 'বিভাগ'], ['district', 'জেলা'], ['upazila', 'সিটি কর্পোরেশন, ক্যান্টনমেন্ট/উপজেলা'], ['union', 'পৌরসভা/ইউনিয়ন'], ['ward', 'ওয়ার্ড'], ['postOfcBn', 'ডাকঘর (বাংলায়)'], ['postOfcEn', 'ডাকঘর (ইংরেজি)'], ['villageBn', 'গ্রাম/পাড়া/মহল্লা (বাংলায়)'], ['villageEn', 'গ্রাম/পাড়া/মহল্লা (ইংরেজি)'], ['houseBn', 'বাসা ও সড়ক (নাম, নম্বর) (বাংলায়)'], ['houseEn', 'বাসা ও সড়ক (নাম, নম্বর) (ইংরেজি)']];
 const ADDR_ALL = [...ADDR_FIELDS, ['postCode', 'পোস্টকোড']];   // পোস্টকোড ঘর দেখানো হয় না; ফাইল থেকে এলে ডাকঘরের সাথে জুড়ে যায়
 const splitName = (n) => { const p = String(n || '').trim().split(/\s+/).filter(Boolean); return p.length > 1 ? [p.slice(0, -1).join(' '), p[p.length - 1]] : [p[0] || '', '']; };
 const up = (x) => String(x || '').toUpperCase();
-const rdState = () => (state.rd = state.rd || { items: [], props: [], addDocs: true });
+const rdState = () => (state.rd = state.rd || { items: [], props: [] });
 const docTypeFor = (role, name) => {
   const g = S.guessDocType(name);
   if (role === 'father') return g === 'parentBrn' ? g : 'fatherNid';
@@ -200,7 +200,7 @@ async function readFiles(files, role, cb) {
       if (n) { it.status += ` — ${n}টি তথ্য নিচের ফিল্ডে বসেছে${it.lowConf ? ' (অফলাইন OCR: একবার মিলিয়ে নিন)' : ''}`; toast(`${n}টি তথ্য ফিল্ডে বসেছে ✔${it.lowConf ? ' (অফলাইন OCR — মিলিয়ে নিন)' : ''}`, 6000); }
       else if (it.lowConf) { it.status += ' — ফিল্ডে বসানো হয়নি; নিচে যাচাই করে সঠিকগুলোর টিক দিন'; toast('অফলাইন OCR: তথ্য নিচে দেখানো হয়েছে, যাচাই করে টিক দিন', 6000); }
       state.render();
-      if (rd.addDocs && !/\.(xlsx|docx|csv|txt|tsv)$/i.test(f.name)) await addDocFile(f, docTypeFor(role, f.name), seq++ * 10);
+      if (state.data.settings.addDocs !== false && !/\.(xlsx|docx|csv|txt|tsv)$/i.test(f.name)) await addDocFile(f, docTypeFor(role, f.name), seq++ * 10);
     } catch (e) { it.status = '✕ ' + e.message; it.err = true; }
     if (cb) cb((it.err ? '' : '') + it.status);
     buildProps(); state.render();
@@ -229,7 +229,7 @@ function reviewBox(role) {
     h('button', { class: 'sec', onclick: () => { ps.forEach((p) => { p.on = true; }); applyProps(true); toast('ফিল্ডে বসানো হয়েছে'); state.render(); } }, '✔ এগুলো ফিল্ডে বসান'));
 }
 
-// ধাপ ৩: ঠিকানা — আবেদনকারীর ফাইল থেকে আসা ঠিকানা (সম্পাদনযোগ্য), ফর্মে বসানো ও ঠিকানা ট্যাবে যোগ
+// ঠিকানা — আবেদনকারীর ফাইল থেকে আসা ঠিকানা (সম্পাদনযোগ্য), ফর্মে বসানো ও ঠিকানা ট্যাবে যোগ
 function addrCard() {
   const d = state.d, cfg = state.data.settings, n = S.norm;
   d.addr = d.addr || {};
@@ -263,7 +263,7 @@ function addrCard() {
   state.geo = state.geo || newGeo();
   geoSync(state.geo, a, 'birth');
   const cb = (lab, on, fn, cls = 'chk') => h('label', { class: cls }, h('input', { type: 'checkbox', checked: !!on, onchange: (e) => { fn(e.target.checked); persist(); state.render(); } }), ' ' + lab);
-  return card('ধাপ ৩: ঠিকানা',
+  return card('ঠিকানা',
     h('div', { class: 'types' }, TG.map(([k, t]) => cb(t, ao.t.includes(k), (v) => { ao.t = ao.t.filter((x) => x !== k); if (v) ao.t.push(k); }))),
     h('div', { class: 'tgcol' },
       cb('জন্মস্থান ও স্থায়ী ঠিকানা একই', ao.sameBP, (v) => { ao.sameBP = v; send({ type: 'copyAddr', ids: ['copyBirthPlaceToPermAddr'], off: !v }).catch(() => {}); }, 'chk sub'),
@@ -294,14 +294,14 @@ function slotCard(sl) {
   const items = mine.map(([it, i]) => h('div', { class: 'doc' }, h('div', { class: 'di' },
     h('div', { class: 'm' }, it.name), h('div', { class: it.err ? 'mu bad' : 'mu' }, it.status)),
     h('button', { class: 'dan sm', onclick: () => { rd.items.splice(i, 1); buildProps(); state.render(); } }, '✕')));
-  const c = card(sl.title,
+  const c = h('div', { class: 'slot' }, h('h4', {}, sl.title),
     sl.hint ? h('div', { class: 'mu' }, sl.hint) : null,
     h('div', { class: 'split' }, h('button', { class: 'main', onclick: async () => {
       const g = await ensureGemini();
       if (g === 'granted') return toast('AI-এর অনুমতি দেওয়া হয়েছে ✔ এবার আবার "ফাইল বাছুন" চাপুন', 6000);
       if (g === 'denied') toast('অনুমতি না দিলে ছবি/স্ক্যান PDF পড়া যাবে না; Excel/Word পড়া যাবে', 6000);
       pick.click(); } }, '↑ ফাইল বাছুন ও পড়ুন'),
-      h('button', { class: 'sec cam', title: 'ক্যামেরা দিয়ে ছবি তুলুন', onclick: (e) => busy(e.target, () => openCamera(sl.role)) }, '📷')),
+      h('button', { class: 'sec cam', title: 'ক্যামেরা দিয়ে ছবি তুলুন', 'aria-label': 'ক্যামেরা', onclick: (e) => busy(e.target, () => openCamera(sl.role)) }, ico('camera'))),
     camMsg[sl.role] ? h('div', { class: 'vbox' }, h('div', { class: /^✕/.test(camMsg[sl.role]) ? 'mu bad' : 'mu' }, camMsg[sl.role])) : null,
     items,
     reviewBox(sl.role),
@@ -313,9 +313,8 @@ function slotCard(sl) {
 function readSlots() {
   const rd = rdState();
   return [
-    ...SLOTS.map(slotCard),
-    card(null,
-      h('label', { class: 'chk' }, h('input', { type: 'checkbox', checked: rd.addDocs, onchange: (e) => { rd.addDocs = e.target.checked; } }), 'ছবি/PDF ডকুমেন্ট তালিকাতেও যোগ করুন (আপলোডের জন্য)'),
+    card('আপনার ডেটা ফাইল আপলোড করুন',
+      ...SLOTS.map(slotCard),
       rd.props.length ? h('div', { class: 'row2' },
         h('button', { class: 'sec', onclick: () => { toast(applyProps(true) + 'টি তথ্য ফিল্ডে আবার বসানো হয়েছে'); state.render(); } }, '↻ ফিল্ডে আবার বসান'),
         h('button', { onclick: (e) => busy(e.target, async () => { applyProps(true); await fill(['person', 'parents', 'contact']); }) }, '▶ সাইটের ফর্মে বসান')) : null,
@@ -337,13 +336,13 @@ export function viewNew(v) {
 
   put(v,
     ...readSlots(),
-    card('ধাপ ১: আবেদন ফর্ম খুলুন',
+    card('আবেদন ফর্ম খুলুন',
       h('div', { class: 'mu' }, 'কোন ঠিকানায় আবেদন করবেন?'),
       h('div', { class: 'row' }, radio('BIRTHPLACE', 'জন্মস্থান'), radio('PERMANENT', 'স্থায়ী ঠিকানা')),
       h('button', { class: 'full', onclick: (e) => busy(e.target, openApplication) }, '📄 নতুন আবেদন ফর্ম খুলুন'),
       state.step1 ? h('div', { class: 'okmsg' }, `✓ '${state.step1}' বাছাই করে পরবর্তী ধাপে যাওয়া হয়েছে ✓ এখন ব্যক্তির তথ্য বসান`) : null),
 
-    card('ধাপ ২: নিবন্ধনাধীন ব্যক্তির পরিচিতি',
+    card('নিবন্ধনাধীন ব্যক্তির পরিচিতি',
       h('label', { class: 'chk' }, h('input', { type: 'checkbox', checked: !!d.child.forDeath, onchange: (e) => { d.child.forDeath = e.target.checked; persist(); } }), ' মৃত্যু নিবন্ধনের জন্য জন্ম নিবন্ধন আবেদন করা হচ্ছে (ব্যক্তি মৃত — সরকারি ফি কাটবে না)'),
       h('div', { class: 'grid' },
         F(d, 'নামের প্রথম অংশ (বাংলা)', 'child.firstBn'), F(d, 'নামের শেষ অংশ (বাংলা)', 'child.lastBn'),
@@ -358,7 +357,7 @@ export function viewNew(v) {
 
     addrCard(),
 
-    card('ধাপ ৪: পিতা-মাতার তথ্য',
+    card('পিতা-মাতার তথ্য',
       h('div', { class: 'row' }, fam,
         h('button', { class: 'sec sm', onclick: async () => {
           const r = await openForm('পিতা-মাতা সংরক্ষণ', [{ k: 'label', label: 'লেবেল (যেমন: পরিবারের নাম)', wide: true }], { label: [d.father.nameBn, d.mother.nameBn].filter(Boolean).join(' ও ') });
@@ -379,12 +378,13 @@ export function viewNew(v) {
       h('button', { class: 'full', onclick: (e) => busy(e.target, () => fill(['parents'])) }, '▶ পিতা-মাতার তথ্য বসান'),
       h('button', { class: 'dan full', onclick: () => { d.father = { nationality: 'বাংলাদেশী' }; d.mother = { nationality: 'বাংলাদেশী' }; d.famId = ''; state.verify = null; persist(); state.render(); } }, '⟲ খালি')),
 
-    applicantCard({ id: 'new-app', between: docsCard('ডকুমেন্ট (টাইপ অনুযায়ী সাজানো)', 'new'), title: 'ধাপ ৫: আবেদনকারী ও যোগাযোগ', o: d, save: persist,
+    applicantCard({ id: 'new-app', between: docsCard('ডকুমেন্ট (টাইপ অনুযায়ী সাজানো)', 'new'), title: 'আবেদনকারী ও যোগাযোগ', o: d, save: persist,
       selfName: () => [d.child.firstEn, d.child.lastEn].filter(Boolean).join(' '),
       keys: { relation: 'relation', name: 'applicant.name', brn: 'applicant.brn', dob: 'applicant.dob', phone: 'phone', otp: 'otp', email: 'email' },
+      live: () => send({ type: 'fillBirth', app: { phone: d.phone, email: d.email }, sections: ['contact'], opts: {} }),
       onFillAll: fillAll, onFillContact: () => fill(['contact']), onFill: () => fill(['applicant', 'contact']), onFromMain: () => fromFix('applicant') }),
 
     state.report.length ? card('ফলাফল', repList(state.report)) : null,
-    h('button', { class: 'dan full', onclick: async () => { await S.docsClear('new'); const nd = blankDraft(); for (const k of Object.keys(d)) delete d[k]; Object.assign(d, nd); state.rd = null; state.verify = null; persist(); state.report = []; state.render(); } }, '⟲ সব খালি'),
+    h('button', { class: 'dan clr-fab', onclick: async () => { await S.docsClear('new'); const nd = blankDraft(); for (const k of Object.keys(d)) delete d[k]; Object.assign(d, nd); state.rd = null; state.verify = null; persist(); state.report = []; state.render(); } }, '⟲ সব খালি'),
     footer());
 }
