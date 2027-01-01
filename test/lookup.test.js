@@ -30,21 +30,15 @@ test.before(async () => {
 test.after(() => { proc.kill(); mock.close(); });
 const reg = (n, e, p) => call(n, 'POST', '/api/auth/register', { name: n, email: e, phone: p, password: 'secret12' });
 
-test('বার্ষিক ছাড়া ব্লক; বার্ষিক কিনলে সার্চ চলে; অ্যাডমিন ওভাররাইড', async () => {
+test('রিচার্জ ছাড়া ব্লক; রিচার্জ করলে সার্চ চলে; অ্যাডমিন ওভাররাইড', async () => {
   await reg('U1', 'u1@x.com', '01711111111');
   assert.equal((await call('U1', 'POST', '/api/lookup/start', {})).s, 403);
   assert.equal((await call('U1', 'GET', '/api/me')).j.lookup.allowed, false);
   await call('admin', 'POST', '/api/admin/login', { username: 'admin', password: 'Admin#12345' });
-  const pk = (await call('U1', 'GET', '/api/public')).j.packages;
-  const annual = pk.find((p) => p.name === 'বার্ষিক'), monthly = pk.find((p) => p.name === 'মাসিক');
-  assert.equal(annual.lookup, true); assert.equal(monthly.lookup, false);
-  // মাসিক কিনলে এখনো ব্লক
-  let o = await call('U1', 'POST', '/api/orders', { kind: 'package', pkgId: monthly.id, amount: monthly.price, method: 'bkash', trx: 'TRXMONTH1', sender: '01700000000' });
+  // রিচার্জ করলে চালু (প্যাকেজ লাগে না)
+  const o = await call('U1', 'POST', '/api/orders', { kind: 'recharge', amount: 50, method: 'bkash', trx: 'TRXRECH001', sender: '01700000000' });
   await call('admin', 'POST', '/api/admin/orders/' + o.j.order.id + '/approve', { username: 'u1-ext', password: 'u1extpass1' });
-  assert.equal((await call('U1', 'POST', '/api/lookup/start', {})).s, 403);
-  // বার্ষিক কিনলে চালু
-  o = await call('U1', 'POST', '/api/orders', { kind: 'package', pkgId: annual.id, amount: annual.price, method: 'bkash', trx: 'TRXANNUAL1', sender: '01700000000' });
-  await call('admin', 'POST', '/api/admin/orders/' + o.j.order.id + '/approve', {});
+  assert.equal((await call('U1', 'GET', '/api/me')).j.lookup.allowed, true);
   const st = await call('U1', 'POST', '/api/lookup/start', {}); assert.equal(st.s, 200); assert.match(st.j.captcha, /^data:image\/png;base64,/);
   // ভুল ক্যাপচা → ত্রুটি, নতুন ক্যাপচা লাগবে
   let r = await call('U1', 'POST', '/api/lookup/search', { sid: st.j.sid, ubrn: '20011234567890123', dob: '01/02/2001', captcha: 'zzzz' }); assert.equal(r.s, 422); assert.match(r.j.error, /Invalid captcha/);
@@ -57,6 +51,8 @@ test('বার্ষিক ছাড়া ব্লক; বার্ষিক 
   // ফলাফল না থাকলে ৪০৪; ইনপুট যাচাই
   const s3 = await call('U1', 'POST', '/api/lookup/start', {}); assert.equal((await call('U1', 'POST', '/api/lookup/search', { sid: s3.j.sid, ubrn: '123', dob: '01/02/2001', captcha: 'ab12' })).s, 400);
   assert.equal((await call('U1', 'POST', '/api/lookup/search', { sid: s3.j.sid, ubrn: '20001234567890000', dob: '01/02/2001', captcha: 'ab12' })).s, 404);
+  // এক্সটেনশন লগইন: সক্রিয় ব্যালেন্স থাকলে চলে
+  assert.equal((await call('x', 'POST', '/api/ext/login', { username: 'u1-ext', password: 'u1extpass1' })).s, 200);
   // অ্যাডমিন deny
   const uid = (await call('admin', 'GET', '/api/admin/users')).j.users.find((u) => u.email === 'u1@x.com').id;
   await call('admin', 'POST', '/api/admin/users/' + uid + '/access', { lookupAccess: 'deny' });

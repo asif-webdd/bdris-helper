@@ -244,7 +244,7 @@ export function enhanceAccordion(view) {
   const fb = document.getElementById('accFab'); if (!all.length) { if (fb) fb.hidden = true; return; }
   const top = all.filter((c) => !c.parentElement.closest('.card.fold'));
   const openIt = (c, o) => { c.classList.toggle('open', o); const b = c.querySelector(':scope > .acc-h'); if (b) b.setAttribute('aria-expanded', String(o)); };
-  all.forEach((c) => { if (c.classList.contains('auto') && c.parentElement.closest('.card.fold')) openIt(c, true); });
+  all.forEach((c) => { if (c.classList.contains('auto') && (state.tab === 'fix' || c.parentElement.closest('.card.fold'))) openIt(c, true); });
   if (top[0] && top[0].classList.contains('auto')) openIt(top[0], true);
   let fab = document.getElementById('accFab');
   if (!fab) {

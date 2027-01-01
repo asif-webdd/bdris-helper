@@ -148,8 +148,9 @@ function lookupState(u) {
   if (u.blocked) return { allowed: false, why: 'blocked', packages: pk };
   if (u.lookupAccess === 'deny') return { allowed: false, why: 'denied', packages: pk };
   if (u.lookupAccess === 'allow') return { allowed: true, why: 'allowed', packages: pk };
-  const t = stat(u); const p = (D.db.packages || []).find((x) => x.name === u.pkgName);
-  const ok = t.pkgActive && (p ? pkgHasLookup(p) : /বার্ষিক/.test(u.pkgName || ''));
-  return { allowed: !!ok, why: ok ? 'package' : 'need_package', packages: pk };
+  // প্যাকেজের শর্ত নেই: সক্রিয় প্যাকেজ অথবা মেয়াদসহ ন্যূনতম রিচার্জ ব্যালেন্স (ডিফল্ট ৳১) থাকলেই
+  const t = stat(u), min = Number((s.lookup && s.lookup.minBalance) || 1);
+  const ok = t.pkgActive || (t.daysLeft > 0 && t.balance >= min);
+  return { allowed: !!ok, why: ok ? 'recharge' : 'need_recharge', min, packages: pk };
 }
 module.exports = { lookupState, pkgHasLookup, PERMS, ALL_PERMS, ROLE_DEFAULTS, ROLE_LABEL, DEFAULT_SETTINGS, DEFAULT_PACKAGES, settings, rc, stat, walletAfter, pkgAfter, ledgerAdd, queueMessages, nextOrderNo, approveOrder, chargeSubmit, publicStat, bn, fmtDate, fill, loginText, DAY };

@@ -85,7 +85,7 @@ route('GET', '/api/public', async () => ({ packages: D.db.packages.filter((p) =>
 // সংশোধনী সার্চ (শুধু যোগ্য প্যাকেজধারী)
 const lkHits = new Map();
 function lkGate(req) {
-  const u = authUser(req), st = L.lookupState(u); if (!st.allowed) throw err(403, 'এই সুবিধা শুধু বার্ষিক প্যাকেজ গ্রহণকারীদের জন্য', { lookup: st });
+  const u = authUser(req), st = L.lookupState(u); if (!st.allowed) throw err(403, 'এই সুবিধা পেতে কমপক্ষে ন্যূনতম রিচার্জ (মেয়াদসহ) প্রয়োজন', { lookup: st });
   const now = Date.now(), a = (lkHits.get(u.id) || []).filter((t) => now - t < 10 * 60e3); if (a.length >= 30) throw err(429, 'অনেক বেশি অনুরোধ — কিছুক্ষণ পরে চেষ্টা করুন');
   a.push(now); lkHits.set(u.id, a); return u;
 }
@@ -163,6 +163,8 @@ route('POST', '/api/ext/login', async (req, res, b) => {
   const ok = u && U.safeEq(U.decrypt(u.access.passEnc, D.DIR), String(b.password || '')) && U.decrypt(u.access.passEnc, D.DIR) !== '';
   if (!ok) throw err(401, 'ইউজারনেম বা পাসওয়ার্ড ভুল');
   if (u.blocked || u.accessOff) throw err(403, 'এক্সেস বন্ধ আছে — সাপোর্টে যোগাযোগ করুন');
+  const st0 = L.stat(u);
+  if (!st0.active) throw err(403, 'এক্সটেনশন ব্যবহার করতে ওয়েবসাইট অ্যাকাউন্টে কমপক্ষে একটি সক্রিয় প্যাকেজ অথবা ন্যূনতম ৳' + L.bn(L.rc().fee) + ' রিচার্জ (মেয়াদসহ) থাকতে হবে। ওয়েবসাইটে গিয়ে রিচার্জ করুন।');
   U.clearLimit(key);
   const tok = U.token(); D.db.extTokens = D.db.extTokens.filter((t) => t.exp > Date.now()).slice(-5000);
   D.db.extTokens.push({ h: U.sha256(tok), userId: u.id, exp: Date.now() + EXT_DAYS * 864e5, at: Date.now() }); D.commit();

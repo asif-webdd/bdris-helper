@@ -385,6 +385,6 @@ export function viewNew(v) {
       onFillAll: fillAll, onFillContact: () => fill(['contact']), onFill: () => fill(['applicant', 'contact']), onFromMain: () => fromFix('applicant') }),
 
     state.report.length ? card('ফলাফল', repList(state.report)) : null,
-    h('button', { class: 'dan clr-fab', onclick: async () => { await S.docsClear('new'); const nd = blankDraft(); for (const k of Object.keys(d)) delete d[k]; Object.assign(d, nd); state.rd = null; state.verify = null; persist(); state.report = []; state.render(); } }, '⟲ সব খালি'),
+    h('button', { class: 'dan clr-fab', onclick: async () => { await S.docsClear('new'); const nd = blankDraft(); for (const k of Object.keys(d)) delete d[k]; Object.assign(d, nd); state.rd = null; state.verify = null; persist(); state.report = []; state.render(); } }, 'সব খালি'),
     footer());
 }

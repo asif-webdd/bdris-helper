@@ -92,8 +92,8 @@ function lookupCard(L){
   const title=h('h3',{style:'font-size:16px;margin-bottom:4px'},'সংশোধনী তথ্য অনুসন্ধান');
   if(!L||!L.allowed){
     const why=L&&L.why,pk=PUB.packages.find(p=>p.lookup);
-    const msg=why==='off'?'এই সুবিধা সাময়িকভাবে বন্ধ আছে।':why==='denied'||why==='blocked'?'এই সুবিধা আপনার অ্যাকাউন্টে বন্ধ আছে — প্রয়োজনে যোগাযোগ করুন।':'এই সুবিধা শুধু '+(L&&L.packages&&L.packages.length?L.packages.join(' / '):'বার্ষিক')+' প্যাকেজ গ্রহণকারীদের জন্য। প্যাকেজ কিনলে জন্ম নিবন্ধন নম্বর ও জন্ম তারিখ দিয়ে ব্যক্তির বর্তমান তথ্য এখানেই দেখতে পারবেন।';
-    card.append(title,h('div',{class:'lock'},ic('lock'),h('div',null,h('div',{class:'muted small'},msg),why==='need_package'&&pk?h('div',{style:'margin-top:10px'},h('button',{class:'btn pri sm',onclick:()=>buy(pk)},pk.name+' প্যাকেজ কিনুন — '+money(pk.price))):'')));
+    const msg=why==='off'?'এই সুবিধা সাময়িকভাবে বন্ধ আছে।':why==='denied'||why==='blocked'?'এই সুবিধা আপনার অ্যাকাউন্টে বন্ধ আছে — প্রয়োজনে যোগাযোগ করুন।':'এই সুবিধা পেতে অ্যাকাউন্টে কমপক্ষে ৳'+((L&&L.min)||1)+' রিচার্জ (মেয়াদসহ) থাকতে হবে। রিচার্জ করলে জন্ম নিবন্ধন নম্বর ও জন্ম তারিখ দিয়ে ব্যক্তির বর্তমান তথ্য এখানেই দেখতে পারবেন।';
+    card.append(title,h('div',{class:'lock'},ic('lock'),h('div',null,h('div',{class:'muted small'},msg),why==='need_recharge'?h('div',{style:'margin-top:10px'},h('a',{class:'btn pri sm',href:'#recharge'},'রিচার্জ করুন')):'')));
     return card;
   }
   const msg=h('div'),res=h('div');

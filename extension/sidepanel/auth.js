@@ -91,18 +91,19 @@ export function showLogin(msg) {
         <label>পাসওয়ার্ড<span class="pw"><input name="password" type="password" autocomplete="current-password"><button type="button" class="eye" tabindex="-1" aria-label="দেখান">👁</button></span></label>
         <div class="lge" role="alert"></div>
         <button type="submit" class="lgb">লগইন</button>
+        <div class="lgn" hidden></div>
         <div class="lgf"><a href="#" class="srv">সার্ভার</a> · <a href="#" class="site">ওয়েবসাইট (রেজিস্ট্রেশন/রিচার্জ)</a><br>সরকারি কোনো দপ্তরের সাথে সম্পর্কিত নয়</div>
       </form>`;
     box.querySelector('.lgi').src = AUTH.logo; box.querySelector('.lgt').textContent = AUTH.title;
-    const f = box.querySelector('form'), err = box.querySelector('.lge'), btn = box.querySelector('.lgb');
+    const f = box.querySelector('form'), err = box.querySelector('.lge'), note = box.querySelector('.lgn'), btn = box.querySelector('.lgb');
     if (msg) err.textContent = msg;
     box.querySelector('.eye').onclick = () => { const i = f.password; i.type = i.type === 'password' ? 'text' : 'password'; };
     box.querySelector('.srv').onclick = async (e) => { e.preventDefault(); const v = prompt('সার্ভারের ঠিকানা (যেমন https://your-domain.com):', await getServer()); if (v != null) { await setServer(v); err.textContent = 'সার্ভার সেভ হয়েছে'; } };
     box.querySelector('.site').onclick = async (e) => { e.preventDefault(); chrome.tabs.create({ url: await getServer() }); };
     f.onsubmit = async (e) => {
-      e.preventDefault(); err.textContent = ''; btn.disabled = true; btn.textContent = 'যাচাই হচ্ছে…';
+      e.preventDefault(); err.textContent = ''; note.hidden = true; btn.disabled = true; btn.textContent = 'যাচাই হচ্ছে…';
       try { const s = await login(f.username.value, f.password.value); box.remove(); document.body.classList.remove('locked'); res(s); }
-      catch (x) { err.textContent = x.message || 'লগইন হয়নি'; btn.disabled = false; btn.textContent = 'লগইন'; }
+      catch (x) { if (x.status === 403) { note.textContent = x.message; note.hidden = false; } else err.textContent = x.message || 'লগইন হয়নি'; btn.disabled = false; btn.textContent = 'লগইন'; }
     };
     document.body.append(box);
   });

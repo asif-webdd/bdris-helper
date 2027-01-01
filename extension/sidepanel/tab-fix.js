@@ -88,7 +88,7 @@ function geoCard() {
   geoSync(gs.g, a, key, !gs.keys.size);
   const rest = [['postOfcBn', 'ডাকঘর (বাংলায়)'], ['postOfcEn', 'ডাকঘর (ইংরেজি)'], ['villageBn', 'গ্রাম/পাড়া/মহল্লা (বাংলায়)'], ['villageEn', 'গ্রাম/পাড়া/মহল্লা (ইংরেজি)'], ['houseBn', 'বাসা ও সড়ক (নাম, নম্বর) (বাংলায়)'], ['houseEn', 'বাসা ও সড়ক (নাম, নম্বর) (ইংরেজি)']];
   return card('ঠিকানা (ড্রপডাউন থেকে বাছুন)',
-    h('div', { class: 'tgcol' }, GEO_TARGETS.map(([k, t]) => [
+    h('div', { class: 'types' }, GEO_TARGETS.map(([k, t]) =>
       h('label', { class: 'chk' },
         h('input', { type: 'checkbox', checked: gs.keys.has(k), onchange: async (e) => {
           const on = e.target.checked; on ? gs.keys.add(k) : gs.keys.delete(k);
@@ -98,11 +98,10 @@ function geoCard() {
             if (k === 'prsnt' && gs.samePP) { gs.samePP = false; try { await send({ type: 'copyAddr', ids: [PP], off: true }); } catch { /* */ } }
           }
           gs.g.sig = ''; state.render();
-        } }), ' ' + t),
-      // উপ-টিকবক্স: মূল টিকবক্সের নিচে, একটু ভেতরে; টিক দিলে সাইটের টিকবক্সও সঙ্গে সঙ্গে টিক হয়
-      k === 'perm' && gs.keys.has('perm') ? sameChk('জন্মস্থানের ঠিকানা ও স্থায়ী ঠিকানা একই', gs.sameBP, async (v) => { gs.sameBP = v; try { await send({ type: 'copyAddr', ids: [BP], off: !v }); } catch { /* */ } state.render(); }) : null,
-      k === 'prsnt' && gs.keys.has('prsnt') ? sameChk('স্থায়ী ঠিকানা ও বর্তমান ঠিকানা একই', gs.samePP, async (v) => { gs.samePP = v; try { await send({ type: 'copyAddr', ids: [PP], off: !v }); } catch { /* */ } state.render(); }) : null,
-    ])),
+        } }), ' ' + t))),
+    h('div', { class: 'tgcol' },
+      gs.keys.has('perm') ? sameChk('জন্মস্থানের ঠিকানা ও স্থায়ী ঠিকানা একই', gs.sameBP, async (v) => { gs.sameBP = v; try { await send({ type: 'copyAddr', ids: [BP], off: !v }); } catch { /* */ } state.render(); }) : null,
+      gs.keys.has('prsnt') ? sameChk('স্থায়ী ঠিকানা ও বর্তমান ঠিকানা একই', gs.samePP, async (v) => { gs.samePP = v; try { await send({ type: 'copyAddr', ids: [PP], off: !v }); } catch { /* */ } state.render(); }) : null),
     h('div', { class: 'grid' }, savedPicker(a, gs.g), geoFields(gs.g, a), rest.map(([k, lab]) => F(a, lab, k, { wide: /^(houseBn|houseEn)$/.test(k) }))),
     h('div', { class: 'row2' },
       h('button', { onclick: (e) => busy(e.target, () => fillGeo(gs, a)) }, '▶ ঠিকানা বসান'),
@@ -131,13 +130,13 @@ function deathGeoCard() {
   geoSync(gs.g, a, [...gs.keys][0] || 'death', true);
   const rest = [['postOfcBn', 'ডাকঘর (বাংলায়)'], ['postOfcEn', 'ডাকঘর (ইংরেজি)'], ['villageBn', 'গ্রাম/পাড়া/মহল্লা (বাংলায়)'], ['villageEn', 'গ্রাম/পাড়া/মহল্লা (ইংরেজি)'], ['houseBn', 'বাসা ও সড়ক (নাম, নম্বর) (বাংলায়)'], ['houseEn', 'বাসা ও সড়ক (নাম, নম্বর) (ইংরেজি)']];
   return card('মৃত্যু স্থানের বিবরণ / মৃত্যুর সময় বসবাসের ঠিকানা',
-    h('div', { class: 'tgcol' }, DGEO_TARGETS.map(([k, t]) => [
+    h('div', { class: 'types' }, DGEO_TARGETS.map(([k, t]) =>
       h('label', { class: 'chk' }, h('input', { type: 'checkbox', checked: gs.keys.has(k), onchange: (e) => {
         e.target.checked ? gs.keys.add(k) : gs.keys.delete(k);
         if (k === 'deathRes' && !e.target.checked && gs.sameDR) { gs.sameDR = false; send({ type: 'copyAddr', ids: [DCP], off: true }).catch(() => {}); }
-        gs.g.sig = ''; state.render(); } }), ' ' + t),
-      k === 'deathRes' && gs.keys.has('deathRes') ? sameChk('মৃত্যু স্থানের ঠিকানা ও মৃত্যুর সময় বসবাসের ঠিকানা একই', gs.sameDR, async (v) => { gs.sameDR = v; try { await send({ type: 'copyAddr', ids: [DCP], off: !v }); } catch { /* */ } state.render(); }) : null,
-    ])),
+        gs.g.sig = ''; state.render(); } }), ' ' + t))),
+    h('div', { class: 'tgcol' },
+      gs.keys.has('deathRes') ? sameChk('মৃত্যু স্থানের ঠিকানা ও মৃত্যুর সময় বসবাসের ঠিকানা একই', gs.sameDR, async (v) => { gs.sameDR = v; try { await send({ type: 'copyAddr', ids: [DCP], off: !v }); } catch { /* */ } state.render(); }) : null),
     h('div', { class: 'grid' }, savedPicker(a, gs.g), geoFields(gs.g, a), rest.map(([k, lab]) => F(a, lab, k, { wide: /^(houseBn|houseEn)$/.test(k) }))),
     h('button', { class: 'full', onclick: (e) => busy(e.target, () => fillDeathGeo(gs, a)) }, '▶ ঠিকানা বসান'),
     h('button', { class: 'dan full', onclick: () => { for (const k of Object.keys(a)) delete a[k]; gs.g.sig = ''; state.render(); } }, '⟲ খালি'));
@@ -445,7 +444,7 @@ export function viewFix(v) {
 
     state.report.length ? card('ফলাফল', repList(state.report)) : null,
     card(null, dumpBtn()),
-    h('button', { class: 'dan clr-fab', onclick: async () => { await S.docsClear('fix'); state.fx = { brn: '', dob: '', vals: {}, pick: {}, reason: '', relation: 'OTHERS', phone: '', email: '', orig: {} }; state.fxGeo = null; state.fxCam = ''; state.report = []; state.render(); } }, '⟲ সব খালি'),
+    h('button', { class: 'dan clr-fab', onclick: async () => { await S.docsClear('fix'); state.fx = { brn: '', dob: '', vals: {}, pick: {}, reason: '', relation: 'OTHERS', phone: '', email: '', orig: {} }; state.fxGeo = null; state.fxCam = ''; state.report = []; state.render(); } }, 'সব খালি'),
     footer());
 }
 
@@ -588,6 +587,6 @@ export function viewDeath(v) {
 
     h('button', { class: 'full', onclick: (e) => busy(e.target, () => dAll()) }, '▶ সব তথ্য একসাথে বসান (বিবরণ, ঠিকানা, আবেদনকারী)'),
     state.report.length ? card('ফলাফল', repList(state.report)) : null,
-    h('button', { class: 'dan clr-fab', onclick: async () => { await S.docsClear('death'); state.dx = {}; state.dxGeo = null; state.report = []; state.render(); } }, '⟲ সব খালি'),
+    h('button', { class: 'dan clr-fab', onclick: async () => { await S.docsClear('death'); state.dx = {}; state.dxGeo = null; state.report = []; state.render(); } }, 'সব খালি'),
     footer());
 }
