@@ -130,19 +130,8 @@ body.locked header, body.locked main, body.locked #toast { display: none; }
 /* আইকন */
 .ic{display:inline-flex;align-items:center;justify-content:center;width:1em;height:1em;flex:none;line-height:1;vertical-align:-.12em}.ic svg{width:100%;height:100%}
 /* খোলা অ্যাকর্ডিয়ন: নরম সবুজ গ্রেডিয়েন্ট + সাদা লেখা */
-.card.fold.open{background:linear-gradient(135deg,var(--fg1),var(--fg2));border-color:transparent;color:#fff}
-.card.fold.open>.acc-h,.card.fold.open .ct,.card.fold.open h3,.card.fold.open h4,.card.fold.open label.f,.card.fold.open .mu,.card.fold.open .chk,.card.fold.open .rep li{color:#fff}
-.card.fold.open>.acc-h{border-bottom-color:rgba(255,255,255,.35)}
-.card.fold.open .mu.bad,.card.fold.open .rep .bad{color:#ffd9d4}.card.fold.open .rep .ok{color:#c9ffe0}
-.card.fold.open .doc,.card.fold.open .acc,.card.fold.open .ah,.card.fold.open .ad,.card.fold.open .vbox,.card.fold.open .capbox,.card.fold.open .okmsg,.card.fold.open .card.fold:not(.open),.card.fold.open .card:not(.fold){color:var(--tx)}
-.card.fold.open .vbox{background:var(--cd)}
-.card.fold.open .vbox .mu,.card.fold.open .doc .mu,.card.fold.open .acc .mu{color:var(--mu)}
-.card.fold.open .vbox .mu.bad,.card.fold.open .doc .mu.bad{color:var(--er)}
-.card.fold.open .vbox label.f,.card.fold.open .vbox h4,.card.fold.open .doc label.f{color:var(--mu)}
-.card.fold.open button:not(.acc-h):not(.sec):not(.dan):not(.cam){background:#fff;color:#0b5d44;border-color:#fff}
-.card.fold.open button:not(.acc-h):not(.sec):not(.dan):not(.cam):hover{background:transparent;color:#fff}
-.card.fold.open .split .main{background:#fff;color:#0b5d44}
-.card.fold.open .thm button.on{background:#fff;color:#0b5d44}
+.card.fold.open>.acc-h{background:linear-gradient(135deg,var(--fg1),var(--fg2));color:#fff;border-bottom:0;margin-bottom:7px}
+.card.fold.open>.acc-h .at,.card.fold.open>.acc-h .chev{color:#fff}
 .slot{padding:6px 0;border-top:1px dashed rgba(127,127,127,.4)}.slot:first-of-type{border-top:0;padding-top:0}.slot h4{margin:2px 0 3px}.slot .mu{margin:2px 0}
 /* চূড়ান্ত সাবমিট কার্ড */
 .subcard{background:linear-gradient(135deg,var(--fg1),var(--fg2));color:#fff;border-color:transparent}
