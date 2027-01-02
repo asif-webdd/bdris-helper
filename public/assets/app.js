@@ -75,12 +75,12 @@ function printPerson(v){
   const one=(l,k)=>T(v[k])==='—'?'':h('tr',null,h('th',null,l),h('td',{colspan:2},T(v[k])));
   document.getElementById('printSheet')?.remove();
   const sh=h('div',{id:'printSheet'},
-    h('div',{class:'ps-h'},h('img',{src:'/assets/logo.png',alt:''}),h('div',null,h('b',null,'BDRIS Helper'),h('div',null,'ব্যক্তির তথ্য সারাংশ'))),
+    h('div',{class:'ps-h'},h('div',null,h('b',null,'ব্যক্তির তথ্য সারাংশ'))),
     h('div',{class:'ps-meta'},h('div',null,h('small',null,'জন্ম নিবন্ধন নম্বর'),h('b',null,T(v.brn))),h('div',{class:'r'},h('small',null,'জন্ম তারিখ'),h('b',null,T(v.dob)))),
     h('table',{class:'ps-t'},h('thead',null,h('tr',null,h('th',null,'বিবরণ'),h('th',null,'বাংলা'),h('th',null,'ইংরেজি'))),
       h('tbody',null,pair('নাম','nameBn','nameEn'),pair('পিতার নাম','fatherNameBn','fatherNameEn'),pair('মাতার নাম','motherNameBn','motherNameEn'),pairIf('পিতার জাতীয়তা','fatherNatBn','fatherNatEn'),pairIf('মাতার জাতীয়তা','motherNatBn','motherNatEn'),pairIf('জন্মস্থান','birthPlaceBn','birthPlaceEn'),pairIf('স্থায়ী ঠিকানা','permAddrBn','permAddrEn'),one('লিঙ্গ','sex'),one('নিবন্ধনের তারিখ','regDate'),one('ইস্যুর তারিখ','issueDate'),
         (v.extra&&v.extra.length?'':''),one('নিবন্ধন অফিস','office'),one('অফিসের ঠিকানা','officeAddress'),one('মোবাইল','phone'),one('ইমেইল','email'))),
-    h('div',{class:'ps-f'},'এটি BDRIS Helper-এর তৈরি তথ্য সারাংশ — সরকারি জন্ম নিবন্ধন সনদ নয় এবং সনদের বিকল্প হিসেবে ব্যবহারযোগ্য নয়। তৈরির সময়: '+new Date().toLocaleString('bn-BD')));
+    h('div',{class:'ps-f'},'এটি একটি তথ্য সারাংশ — সরকারি জন্ম নিবন্ধন সনদ নয় এবং সনদের বিকল্প হিসেবে ব্যবহারযোগ্য নয়। তৈরির সময়: '+new Date().toLocaleString('bn-BD')));
   document.body.appendChild(sh);
   const clean=()=>{sh.remove();window.removeEventListener('afterprint',clean)};window.addEventListener('afterprint',clean);
   setTimeout(()=>window.print(),80);
