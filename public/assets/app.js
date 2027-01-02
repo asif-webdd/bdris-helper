@@ -17,7 +17,7 @@ function nav(){
   const a=(t,r,fn)=>h('a',{href:'#/'+r,onclick:()=>{links.classList.remove('open');fn&&fn()}},t);
   const scroll=(id)=>()=>setTimeout(()=>{const e=document.getElementById(id);e&&e.scrollIntoView({behavior:'smooth'})},50);
   links.append(a('প্যাকেজ','',scroll('packages')),a('রিচার্জ','',scroll('recharge')),a('প্রশ্নোত্তর','',scroll('faq')));
-  if(ME)links.append(a('আমার অ্যাকাউন্ট','account'),h('a',{href:'#',onclick:async(e)=>{e.preventDefault();await api('/api/auth/logout',{method:'POST',body:{}});ME=null;go('');render()}},'লগআউট'));
+  if(ME)links.append(h('a',{class:'nic',href:'#/account',title:'আমার অ্যাকাউন্ট','aria-label':'আমার অ্যাকাউন্ট',onclick:()=>links.classList.remove('open')},ic('user')),h('a',{class:'nic',href:'#',title:'লগআউট','aria-label':'লগআউট',onclick:async(e)=>{e.preventDefault();await api('/api/auth/logout',{method:'POST',body:{}});ME=null;go('');render()}},ic('out')));
   else links.append(a('লগইন','login'),h('a',{class:'btn pri sm',href:'#/register',onclick:()=>links.classList.remove('open')},'রেজিস্ট্রেশন'));
   return h('div',{class:'nav'},h('div',{class:'wrap'},h('a',{class:'brand',href:'#/'},h('img',{src:'/assets/logo.png',alt:''}),'BDRIS Helper'),h('span',{class:'sp'}),links,themeBtn(),h('button',{class:'btn ghost icon-btn burger','aria-label':'মেনু',onclick:()=>links.classList.toggle('open')},ic('menu'))));
 }
@@ -38,7 +38,7 @@ function homeView(){
   const step=(n,t,d)=>h('div',{class:'card'},h('div',{class:'badge'},bn(n)),h('h3',{style:'margin:8px 0 4px;font-size:17px'},t),h('div',{class:'muted small'},d));
   return h('main',null,
     h('div',{class:'hero'},h('div',{class:'wrap hero-grid'},
-      h('div',{class:'hero-t'},h('h1',null,s.heroTitle+' ',h('span',null,s.heroAccent)),h('p',null,s.heroSub),h('div',{class:'row'},ME?h('a',{class:'btn pri',href:'#/account'},'আমার অ্যাকাউন্ট'):h('a',{class:'btn pri',href:'#/register'},'রেজিস্ট্রেশন করুন'),ME?'':h('a',{class:'btn',href:'#/login'},'লগইন'))),
+      h('div',{class:'hero-t'},h('h1',null,s.heroTitle+' ',h('span',null,s.heroAccent)),h('p',null,s.heroSub),h('div',{class:'row'},ME?h('a',{class:'btn pri',href:'#/account'},'আমার অ্যাকাউন্ট'):h('a',{class:'btn pri',href:'#packages',onclick:(e)=>{e.preventDefault();document.getElementById('packages')?.scrollIntoView({behavior:'smooth'})}},'প্যাকেজ'),ME?'':h('a',{class:'btn',href:'#recharge',onclick:(e)=>{e.preventDefault();document.getElementById('recharge')?.scrollIntoView({behavior:'smooth'})}},'রিচার্জ'))),
       heroArt())),
     h('section',{class:'s'},h('div',{class:'wrap'},h('div',{class:'grid g3'},step(1,'রেজিস্ট্রেশন','ইমেইল ও মোবাইল নম্বর দিয়ে অ্যাকাউন্ট খুলুন।'),step(2,'প্যাকেজ বা রিচার্জ','বিকাশ/নগদ/রকেট/ব্যাংকে পেমেন্ট করে ট্রানজেকশন আইডি দিন।'),step(3,'এক্সটেনশন লগইন','অনুমোদনের পর ইমেইল ও এসএমএসে এক্সটেনশনের ইউজারনেম-পাসওয়ার্ড পাবেন।')))),
     h('section',{class:'s',id:'packages'},h('div',{class:'wrap'},h('h2',null,'প্যাকেজ'),h('p',{class:'sub'},'প্যাকেজের মেয়াদে ফর্ম সাবমিটে আলাদা চার্জ নেই।'),

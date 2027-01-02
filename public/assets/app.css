@@ -100,3 +100,5 @@ footer{border-top:1px solid var(--line);padding:24px 0;margin-top:30px;color:var
 .person .f{margin:0}
 .person .psec{margin-top:12px;padding-top:10px}
 .person .cp .icon-btn{min-height:35px}
+
+.nav a.nic{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:50%;background:#0f6b4f;color:#fff;border:0;padding:0;flex:none}.nav a.nic:hover{background:#0b5640;color:#fff}.nav a.nic .ic{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
