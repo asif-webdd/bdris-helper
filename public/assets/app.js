@@ -70,16 +70,16 @@ function heroArt(){
 // তথ্য-সারাংশ PDF: ব্রাউজারের প্রিন্ট → "PDF হিসেবে সংরক্ষণ"। সরকারি সনদের নকশা নয়; স্পষ্টভাবে "তথ্য সারাংশ" লেখা।
 function printPerson(v){
   const T=(x)=>String(x||'').trim()||'—';
-  const pair=(l,bn,en)=>h('tr',null,h('th',null,l),h('td',null,T(v[bn])),h('td',null,T(v[en])));
-  const pairIf=(l,bn,en)=>(T(v[bn])==='—'&&T(v[en])==='—')?'':pair(l,bn,en);
-  const one=(l,k)=>T(v[k])==='—'?'':h('tr',null,h('th',null,l),h('td',{colspan:2},T(v[k])));
+  const pair=(l,le,bn,en)=>h('tr',null,h('th',null,l),h('td',null,T(v[bn])),h('th',{class:'en'},le),h('td',{class:'en'},T(v[en])));
+  const pairIf=(l,le,bn,en)=>(T(v[bn])==='—'&&T(v[en])==='—')?'':pair(l,le,bn,en);
+  const one=(l,le,k)=>T(v[k])==='—'?'':h('tr',null,h('th',null,l),h('td',{colspan:3},T(v[k])));
   document.getElementById('printSheet')?.remove();
   const sh=h('div',{id:'printSheet'},
     h('div',{class:'ps-h'},h('div',{class:'ps-sp'}),h('div',{class:'ps-ti'},h('b',null,'Person Information Summary'),h('small',null,'তথ্য সারাংশ — সরকারি সনদ নয়')),(()=>{const q=h('div',{class:'ps-qr'});q.innerHTML=window.BHQR.svg('https://bdrishelper.com',84);return q})()),
     h('div',{class:'ps-meta'},h('div',null,h('small',null,'জন্ম নিবন্ধন নম্বর'),h('b',null,T(v.brn))),h('div',{class:'r'},h('small',null,'জন্ম তারিখ'),h('b',null,T(v.dob)))),
-    h('table',{class:'ps-t'},h('thead',null,h('tr',null,h('th',null,'বিবরণ'),h('th',null,'বাংলা'),h('th',null,'ইংরেজি'))),
-      h('tbody',null,pair('নাম','nameBn','nameEn'),pair('পিতার নাম','fatherNameBn','fatherNameEn'),pair('মাতার নাম','motherNameBn','motherNameEn'),pairIf('পিতার জাতীয়তা','fatherNatBn','fatherNatEn'),pairIf('মাতার জাতীয়তা','motherNatBn','motherNatEn'),pairIf('জন্মস্থান','birthPlaceBn','birthPlaceEn'),pairIf('স্থায়ী ঠিকানা','permAddrBn','permAddrEn'),one('লিঙ্গ','sex'),one('নিবন্ধনের তারিখ','regDate'),one('ইস্যুর তারিখ','issueDate'),
-        (v.extra&&v.extra.length?'':''),one('নিবন্ধন অফিস','office'),one('অফিসের ঠিকানা','officeAddress'),one('মোবাইল','phone'),one('ইমেইল','email'))),
+    h('table',{class:'ps-t'},h('thead',null,h('tr',null,h('th',{colspan:2},'বাংলা'),h('th',{colspan:2,class:'en'},'English'))),
+      h('tbody',null,pair('নিবন্ধিত ব্যক্তির নাম','Person Name','nameBn','nameEn'),pair('মাতার নাম',"Mother's Name",'motherNameBn','motherNameEn'),pairIf('মাতার জাতীয়তা',"Mother's Nationality",'motherNatBn','motherNatEn'),pair('পিতার নাম',"Father's Name",'fatherNameBn','fatherNameEn'),pairIf('পিতার জাতীয়তা',"Father's Nationality",'fatherNatBn','fatherNatEn'),
+        one('লিঙ্গ / Gender','','sex'),one('নিবন্ধনের তারিখ / Registration Date','','regDate'),one('ইস্যুর তারিখ / Issuance Date','','issueDate'),one('নিবন্ধন অফিস / Registration Office','','office'),one('অফিসের ঠিকানা / Office Address','','officeAddress'),one('মোবাইল / Mobile','','phone'),one('ইমেইল / Email','','email'))),
     h('div',{class:'ps-f'},'এটি একটি তথ্য সারাংশ — সরকারি জন্ম নিবন্ধন সনদ নয় এবং সনদের বিকল্প হিসেবে ব্যবহারযোগ্য নয়। তৈরির সময়: '+new Date().toLocaleString('bn-BD')));
   document.body.appendChild(sh);
   const clean=()=>{sh.remove();window.removeEventListener('afterprint',clean)};window.addEventListener('afterprint',clean);
