@@ -88,7 +88,7 @@ function printPerson(v){
 
 // ── সংশোধনী তথ্য অনুসন্ধান (শুধু যোগ্য প্যাকেজধারী) ──
 function lookupCard(L){
-  const card=h('div',{class:'card',style:'margin-top:14px'});
+  const card=h('div',{class:'card',style:'margin-top:14px;border:1.5px solid var(--pri)'});
   const title=h('h3',{style:'font-size:16px;margin-bottom:4px'},'সংশোধনী তথ্য অনুসন্ধান');
   if(!L||!L.allowed){
     const why=L&&L.why,pk=PUB.packages.find(p=>p.lookup);
@@ -134,8 +134,7 @@ function lookupCard(L){
       sec('ব্যক্তিগত তথ্য',fld('নাম (বাংলা)','nameBn'),fld('নাম (ইংরেজি)','nameEn')),
       sec('পিতা-মাতার তথ্য',fld('পিতার নাম (বাংলা)','fatherNameBn'),fld('পিতার নাম (ইংরেজি)','fatherNameEn'),fld('মাতার নাম (বাংলা)','motherNameBn'),fld('মাতার নাম (ইংরেজি)','motherNameEn')),
       sec('জাতীয়তা (ঐচ্ছিক — নিজে লিখুন)',fldE('পিতার জাতীয়তা (বাংলা)','fatherNatBn','যেমন: বাংলাদেশী'),fldE('পিতার জাতীয়তা (ইংরেজি)','fatherNatEn','e.g. Bangladeshi'),fldE('মাতার জাতীয়তা (বাংলা)','motherNatBn','যেমন: বাংলাদেশী'),fldE('মাতার জাতীয়তা (ইংরেজি)','motherNatEn','e.g. Bangladeshi')),
-      sec('জন্মস্থান ও স্থায়ী ঠিকানা (ঐচ্ছিক — নিজে লিখুন)',fldE('জন্মস্থান (বাংলা)','birthPlaceBn'),fldE('জন্মস্থান (ইংরেজি)','birthPlaceEn'),fldE('স্থায়ী ঠিকানা (বাংলা)','permAddrBn'),fldE('স্থায়ী ঠিকানা (ইংরেজি)','permAddrEn')),
-      sec('লিঙ্গ ও তারিখ (ঐচ্ছিক — জানা থাকলে নিজে দিন)',h('label',{class:'f'},'লিঙ্গ',h('select',{onchange:(e)=>{v.sex=e.target.value}},[['','নির্বাচন করুন'],['পুরুষ','পুরুষ'],['মহিলা','মহিলা'],['অন্যান্য','অন্যান্য']].map(o=>h('option',{value:o[0]},o[1])))),fldE('নিবন্ধনের তারিখ (DD/MM/YYYY)','regDate','DD/MM/YYYY'),fldE('ইস্যুর তারিখ (DD/MM/YYYY)','issueDate','DD/MM/YYYY')),
+      h('div',{class:'psec'},h('div',{class:'psec-t'},'লিঙ্গ ও তারিখ (ঐচ্ছিক — জানা থাকলে নিজে দিন)'),h('div',{class:'row3'},h('label',{class:'f'},'লিঙ্গ',h('select',{onchange:(e)=>{v.sex=e.target.value}},[['','নির্বাচন করুন'],['পুরুষ','পুরুষ'],['মহিলা','মহিলা'],['অন্যান্য','অন্যান্য']].map(o=>h('option',{value:o[0]},o[1])))),fldE('নিবন্ধনের তারিখ (DD/MM/YYYY)','regDate','DD/MM/YYYY'),fldE('ইস্যুর তারিখ (DD/MM/YYYY)','issueDate','DD/MM/YYYY'))),
       v.extra.length?h('div',{class:'psec'},h('div',{class:'psec-t'},'সাইট থেকে পাওয়া অন্যান্য ফিল্ড'),h('div',{class:'grid g2'},v.extra.map(x=>h('label',{class:'f'},x.k,h('input',{value:x.v,oninput:(e)=>{x.v=e.target.value}}))))):'',
       (v.phone||v.email)?sec('যোগাযোগ',v.phone?fld('মোবাইল','phone'):'',v.email?fld('ইমেইল','email'):''):''));
   }
