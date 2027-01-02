@@ -75,7 +75,7 @@ function printPerson(v){
   const one=(l,k)=>T(v[k])==='—'?'':h('tr',null,h('th',null,l),h('td',{colspan:2},T(v[k])));
   document.getElementById('printSheet')?.remove();
   const sh=h('div',{id:'printSheet'},
-    h('div',{class:'ps-h'},h('div',null,h('b',null,'ব্যক্তির তথ্য সারাংশ'))),
+    h('div',{class:'ps-h'},h('div',{class:'ps-sp'}),h('div',{class:'ps-ti'},h('b',null,'Person Information Summary'),h('small',null,'তথ্য সারাংশ — সরকারি সনদ নয়')),(()=>{const q=h('div',{class:'ps-qr'});q.innerHTML=window.BHQR.svg('https://bdrishelper.com',84);return q})()),
     h('div',{class:'ps-meta'},h('div',null,h('small',null,'জন্ম নিবন্ধন নম্বর'),h('b',null,T(v.brn))),h('div',{class:'r'},h('small',null,'জন্ম তারিখ'),h('b',null,T(v.dob)))),
     h('table',{class:'ps-t'},h('thead',null,h('tr',null,h('th',null,'বিবরণ'),h('th',null,'বাংলা'),h('th',null,'ইংরেজি'))),
       h('tbody',null,pair('নাম','nameBn','nameEn'),pair('পিতার নাম','fatherNameBn','fatherNameEn'),pair('মাতার নাম','motherNameBn','motherNameEn'),pairIf('পিতার জাতীয়তা','fatherNatBn','fatherNatEn'),pairIf('মাতার জাতীয়তা','motherNatBn','motherNatEn'),pairIf('জন্মস্থান','birthPlaceBn','birthPlaceEn'),pairIf('স্থায়ী ঠিকানা','permAddrBn','permAddrEn'),one('লিঙ্গ','sex'),one('নিবন্ধনের তারিখ','regDate'),one('ইস্যুর তারিখ','issueDate'),
